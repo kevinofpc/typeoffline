@@ -1,0 +1,425 @@
+[
+  {
+    "id": "fin_01",
+    "type": "banking_term",
+    "context": "",
+    "raw": "请风控部测算一下降息对全行静息差和波备覆盖率的具体影响",
+    "expected": "请风控部测算一下降息对全行净息差和拨备覆盖率的具体影响。",
+    "must_contain": [
+      "净息差",
+      "拨备覆盖率"
+    ],
+    "must_not_contain": [
+      "静息差",
+      "波备"
+    ]
+  },
+  {
+    "id": "fin_02",
+    "type": "banking_term",
+    "context": "",
+    "raw": "这笔流动资金贷款到期前符合无还本虚贷条件但必须坚持手托支付",
+    "expected": "这笔流动资金贷款到期前符合无还本续贷条件，但必须坚持受托支付。",
+    "must_contain": [
+      "无还本续贷",
+      "受托支付"
+    ],
+    "must_not_contain": [
+      "虚贷",
+      "手托"
+    ]
+  },
+  {
+    "id": "fin_03",
+    "type": "banking_term",
+    "context": "",
+    "raw": "财务部已把对工基本户的银起对账回执和才税库银扣税协议归档完毕",
+    "expected": "财务部已把对公基本户的银企对账回执和财税库银扣税协议归档完毕。",
+    "must_contain": [
+      "对公基本户",
+      "银企对账",
+      "财税库银"
+    ],
+    "must_not_contain": [
+      "对工",
+      "银起",
+      "才税"
+    ]
+  },
+  {
+    "id": "fin_04",
+    "type": "banking_term",
+    "context": "",
+    "raw": "贷前双人进制调查发现企业压品估值偏高建议调低抵制押率",
+    "expected": "贷前双人尽职调查发现企业押品估值偏高，建议调低抵质押率。",
+    "must_contain": [
+      "尽职调查",
+      "押品估值",
+      "抵质押率"
+    ],
+    "must_not_contain": [
+      "进制",
+      "压品",
+      "抵制押"
+    ]
+  },
+  {
+    "id": "fin_05",
+    "type": "banking_term",
+    "context": "",
+    "raw": "开户经办必须严守反细钱红线并且对代销理财落实市当性管理",
+    "expected": "开户经办必须严守反洗钱红线，并且对代销理财落实适当性管理。",
+    "must_contain": [
+      "反洗钱",
+      "适当性管理"
+    ],
+    "must_not_contain": [
+      "反细钱",
+      "市当性"
+    ]
+  },
+  {
+    "id": "fin_06",
+    "type": "banking_term",
+    "context": "",
+    "raw": "高新区软件创业公司凭发明专利获批了三百万元知事价值信用贷款",
+    "expected": "高新区软件创业公司凭发明专利获批了三百万元知识价值信用贷款。",
+    "must_contain": [
+      "知识价值信用贷款"
+    ],
+    "must_not_contain": [
+      "知事价值"
+    ]
+  },
+  {
+    "id": "fin_07",
+    "type": "banking_term",
+    "context": "",
+    "raw": "这家小巨人制造厂落地了三千万元砖精特新专项贷支持产线升级",
+    "expected": "这家小巨人制造厂落地了三千万元专精特新专项贷支持产线升级。",
+    "must_contain": [
+      "专精特新专项贷"
+    ],
+    "must_not_contain": [
+      "砖精特新"
+    ]
+  },
+  {
+    "id": "fin_08",
+    "type": "banking_term",
+    "context": "",
+    "raw": "今年依托银水互动平台新拓展了四十户首贷小微制造企业",
+    "expected": "今年依托银税互动平台新拓展了四十户首贷小微制造企业。",
+    "must_contain": [
+      "银税互动"
+    ],
+    "must_not_contain": [
+      "银水互动"
+    ]
+  },
+  {
+    "id": "fin_09",
+    "type": "banking_term",
+    "context": "",
+    "raw": "请大堂帮王总预约下周发行的五十万元个人大鹅存单",
+    "expected": "请大堂帮王总预约下周发行的五十万元个人大额存单。",
+    "must_contain": [
+      "个人大额存单"
+    ],
+    "must_not_contain": [
+      "大鹅存单"
+    ]
+  },
+  {
+    "id": "fin_10",
+    "type": "banking_term",
+    "context": "",
+    "raw": "这笔工程保证金闲置半个月先存七天个人同知存款更合适",
+    "expected": "这笔工程保证金闲置半个月，先存七天个人通知存款更合适。",
+    "must_contain": [
+      "个人通知存款"
+    ],
+    "must_not_contain": [
+      "同知存款"
+    ]
+  },
+  {
+    "id": "fin_11",
+    "type": "banking_term",
+    "context": "",
+    "raw": "请客户经理帮这家集团子公司补签对公账户邪定存款协议",
+    "expected": "请客户经理帮这家集团子公司补签对公账户协定存款协议。",
+    "must_contain": [
+      "协定存款"
+    ],
+    "must_not_contain": [
+      "邪定存款"
+    ]
+  },
+  {
+    "id": "fin_12",
+    "type": "banking_term",
+    "context": "",
+    "raw": "这款封闭式固收理财的夜绩比较基准是百分之三点二",
+    "expected": "这款封闭式固收理财的业绩比较基准是百分之三点二。",
+    "must_contain": [
+      "业绩比较基准"
+    ],
+    "must_not_contain": [
+      "夜绩"
+    ]
+  },
+  {
+    "id": "fin_13",
+    "type": "banking_term",
+    "context": "",
+    "raw": "网点大堂经理引导办卡客户去制慧柜员机自助办理流水打印",
+    "expected": "网点大堂经理引导办卡客户去智慧柜员机自助办理流水打印。",
+    "must_contain": [
+      "智慧柜员机"
+    ],
+    "must_not_contain": [
+      "制慧"
+    ]
+  },
+  {
+    "id": "fin_14",
+    "type": "banking_term",
+    "context": "",
+    "raw": "总行明天组织全员学习国家金融间督管理总局最新发布的监管通知",
+    "expected": "总行明天组织全员学习国家金融监督管理总局最新发布的监管通知。",
+    "must_contain": [
+      "国家金融监督管理总局"
+    ],
+    "must_not_contain": [
+      "间督"
+    ]
+  },
+  {
+    "id": "fin_15",
+    "type": "banking_term",
+    "context": "",
+    "raw": "经司法终本执行无法收回的债权按规定报批待账核销",
+    "expected": "经司法终本执行无法收回的债权按规定报批呆账核销。",
+    "must_contain": [
+      "呆账核销"
+    ],
+    "must_not_contain": [
+      "待账"
+    ]
+  },
+  {
+    "id": "fin_16",
+    "type": "treasury_term",
+    "context": "",
+    "raw": "请财务部按时登录私募国资监管平台核对各子公司账户余额",
+    "expected": "请财务部按时登录司库国资监管平台核对各子公司账户余额。",
+    "must_contain": [
+      "司库国资监管平台"
+    ],
+    "must_not_contain": [
+      "私募国资"
+    ]
+  },
+  {
+    "id": "fin_17",
+    "type": "treasury_term",
+    "context": "",
+    "raw": "本周完成银起直联付款回单接口割接并纳入集团资金规集监测",
+    "expected": "本周完成银企直联付款回单接口割接，并纳入集团资金归集监测。",
+    "must_contain": [
+      "银企直联",
+      "资金归集"
+    ],
+    "must_not_contain": [
+      "银起",
+      "规集"
+    ]
+  },
+  {
+    "id": "fin_18",
+    "type": "treasury_term",
+    "context": "",
+    "raw": "通过电子台账实现了对下属项目大额工程拨款的穿头式监管",
+    "expected": "通过电子台账实现了对下属项目大额工程拨款的穿透式监管。",
+    "must_contain": [
+      "穿透式监管"
+    ],
+    "must_not_contain": [
+      "穿头式"
+    ]
+  },
+  {
+    "id": "fin_19",
+    "type": "treasury_term",
+    "context": "",
+    "raw": "集团全面强化全面预选管理并将费用单据统一归口才务共享中心",
+    "expected": "集团全面强化全面预算管理，并将费用单据统一归口财务共享中心。",
+    "must_contain": [
+      "全面预算管理",
+      "财务共享中心"
+    ],
+    "must_not_contain": [
+      "预选",
+      "才务"
+    ]
+  },
+  {
+    "id": "fin_20",
+    "type": "treasury_term",
+    "context": "",
+    "raw": "核心企业依托供硬链金融平台帮助上游供应商办理电子银票漂据贴现",
+    "expected": "核心企业依托供应链金融平台帮助上游供应商办理电子银票票据贴现。",
+    "must_contain": [
+      "供应链金融",
+      "票据贴现"
+    ],
+    "must_not_contain": [
+      "供硬链",
+      "漂据"
+    ]
+  },
+  {
+    "id": "fin_21",
+    "type": "treasury_term",
+    "context": "",
+    "raw": "请信息安全部统筹安排核心系统的等保三级测评与商用秘码评估",
+    "expected": "请信息安全部统筹安排核心系统的等保三级测评与商用密码评估。",
+    "must_contain": [
+      "等保三级",
+      "商用密码评估"
+    ],
+    "must_not_contain": [
+      "秘码"
+    ]
+  },
+  {
+    "id": "fin_22",
+    "type": "treasury_term",
+    "context": "",
+    "raw": "远程接入网关升级为灵信任架构后已完成异地多货灾备切换测试",
+    "expected": "远程接入网关升级为零信任架构后，已完成异地多活灾备切换测试。",
+    "must_contain": [
+      "零信任架构",
+      "异地多活"
+    ],
+    "must_not_contain": [
+      "灵信任",
+      "多货"
+    ]
+  },
+  {
+    "id": "fin_23",
+    "type": "treasury_term",
+    "context": "",
+    "raw": "监管指标口径差异可通过数据雪缘图谱快速定位源表字段",
+    "expected": "监管指标口径差异可通过数据血缘图谱快速定位源表字段。",
+    "must_contain": [
+      "数据血缘"
+    ],
+    "must_not_contain": [
+      "雪缘"
+    ]
+  },
+  {
+    "id": "fin_24",
+    "type": "treasury_term",
+    "context": "",
+    "raw": "请会计师事务所进场前把合病财务报表附注与内部控质审计底稿备齐",
+    "expected": "请会计师事务所进场前把合并财务报表附注与内部控制审计底稿备齐。",
+    "must_contain": [
+      "合并财务报表",
+      "内部控制审计"
+    ],
+    "must_not_contain": [
+      "合病",
+      "控质"
+    ]
+  },
+  {
+    "id": "fin_25",
+    "type": "finance_context",
+    "context": "关于集团司库体系与账户可视化管理建设方案：",
+    "raw": "各子公司须月底前接入私募管理平台并开通账户直连",
+    "expected": "各子公司须月底前接入司库管理平台，并开通账户直联。",
+    "must_contain": [
+      "司库管理平台",
+      "账户直联"
+    ],
+    "must_not_contain": [
+      "私募",
+      "建设方案"
+    ]
+  },
+  {
+    "id": "fin_26",
+    "type": "finance_context",
+    "context": "关于净值型公募理财信息披露与合规销售指引：",
+    "raw": "产品开放身购赎回期间须如实披露起日年化收益率",
+    "expected": "产品开放申购赎回期间须如实披露七日年化收益率。",
+    "must_contain": [
+      "申购赎回",
+      "七日年化收益率"
+    ],
+    "must_not_contain": [
+      "身购",
+      "起日",
+      "合规销售指引"
+    ]
+  },
+  {
+    "id": "fin_27",
+    "type": "finance_context",
+    "context": "关于普惠小微企业信贷投放与风险治理例会：",
+    "raw": "要平衡好铺惠金融增量与步良贷款率管控并落实进制免责",
+    "expected": "要平衡好普惠金融增量与不良贷款率管控，并落实尽职免责。",
+    "must_contain": [
+      "普惠金融",
+      "不良贷款率",
+      "尽职免责"
+    ],
+    "must_not_contain": [
+      "铺惠",
+      "步良",
+      "进制",
+      "风险治理例会"
+    ]
+  },
+  {
+    "id": "fin_28",
+    "type": "finance_keep",
+    "context": "",
+    "raw": "该笔对公贷款利率按一年期LPR加十五个基点执行不得突破下限",
+    "expected": "该笔对公贷款利率按一年期LPR加十五个基点执行，不得突破下限。",
+    "must_contain": [
+      "LPR",
+      "不得"
+    ],
+    "must_not_contain": []
+  },
+  {
+    "id": "fin_29",
+    "type": "finance_keep",
+    "context": "",
+    "raw": "请问本季度各分行的日均存款考核权重有没有调整",
+    "expected": "请问本季度各分行的日均存款考核权重有没有调整？",
+    "must_contain": [
+      "日均存款",
+      "？"
+    ],
+    "must_not_contain": []
+  },
+  {
+    "id": "fin_30",
+    "type": "finance_keep",
+    "context": "",
+    "raw": "客户在STM智慧柜员机即可查询大额存单额度并打印对账单",
+    "expected": "客户在STM智慧柜员机即可查询大额存单额度并打印对账单。",
+    "must_contain": [
+      "STM",
+      "智慧柜员机",
+      "大额存单"
+    ],
+    "must_not_contain": []
+  }
+]

@@ -1,0 +1,16 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version Condition="'$(Version)' == ''">2.4.0</Version>
+    <Company>typeoffline</Company>
+    <Product>typeoffline</Product>
+    <Copyright>typeoffline</Copyright>
+    <Deterministic>true</Deterministic>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- 不使用 NuGet 依赖也能完整构建：所有第三方代码以源码形式放在 third_party/ -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+</Project>

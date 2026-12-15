@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Vendored C# bindings of sherpa-onnx v2.0.1 (scripts/dotnet), Apache-2.0. See README.vendor.md -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <NoWarn>$(NoWarn);CS0649;CS0169;CS8618;CS1591;CA1416;SYSLIB1054;CS0414</NoWarn>
+    <RootNamespace>SherpaOnnx</RootNamespace>
+    <AssemblyName>sherpa-onnx</AssemblyName>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,9 @@
+torch>=2.2.0
+transformers>=4.46.0
+peft>=0.13.0
+accelerate>=0.34.0
+datasets>=2.20.0
+sentencepiece>=0.2.0
+safetensors>=0.4.5
+# 仅使用 --qlora（8–16GB 显存显卡）时需要：
+bitsandbytes>=0.43.0

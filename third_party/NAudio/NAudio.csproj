@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Vendored NAudio 2.2.1 (NAudio.Core + NAudio.WinMM), MIT. See README.vendor.md -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>disable</Nullable>
+    <NoWarn>$(NoWarn);CS1591;CA1416;CS0618;SYSLIB0003;CS8981;CS0108;CS0114;CS0162;CS0168;CS0219;CS0649;CS0169;CS0414;SYSLIB1054</NoWarn>
+    <RootNamespace>NAudio</RootNamespace>
+    <AssemblyName>NAudio</AssemblyName>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

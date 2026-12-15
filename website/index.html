@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>typeoffline — 全本地语音输入，数据安全可控</title>
+  <meta name="description" content="typeoffline 是一款纯离线、全本地的 Windows 语音输入软件，数据始终留在本地电脑，安全可控；支持行业词库、企业词库与个人词库，按住说话、松手直接打字。" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- 顶部极简导航栏 -->
+  <header class="navbar" id="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="#home" aria-label="typeoffline 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+            <rect x="9" y="3" width="6" height="11" rx="3" fill="#ffffff" />
+            <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" />
+            <path d="M12 18v3M9 21h6" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span>typeoffline</span>
+      </a>
+
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#home" class="active">首页</a>
+        <a href="#features">产品特色</a>
+        <a href="#download">立即下载</a>
+      </nav>
+
+      <div class="nav-badge-wrap">
+        <span class="nav-offline-pill">
+          <span class="dot-green"></span>
+          纯离线 · 全本地 · 数据可控
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- 首屏 Hero -->
+    <section class="hero" id="home">
+      <div class="container">
+        <h1 class="hero-title">全本地语音输入，数据安全可控</h1>
+        <p class="hero-subtitle">全过程在本地电脑完成，不联网、不上传，数据始终留在自己电脑里</p>
+
+        <div class="hero-stage">
+          <div class="hero-editor">
+            <div class="editor-main">
+              <div class="editor-topbar">
+                <div class="editor-dots" aria-hidden="true">
+                  <span></span><span></span><span></span>
+                </div>
+                <div class="editor-tabs" role="tablist" aria-label="使用示例切换">
+                  <button class="editor-tab active" type="button" data-scene="0" role="tab" aria-selected="true">专词认得准</button>
+                  <button class="editor-tab" type="button" data-scene="1" role="tab" aria-selected="false">去口吃语气词</button>
+                </div>
+              </div>
+
+              <div class="editor-spoken">
+                <span class="editor-spoken-label">刚才说</span>
+                <span id="demoSpoken">把下午三点的会议通知，发到<span class="del">智慧通</span>群里。</span>
+              </div>
+
+              <p class="editor-result-body">
+                <span id="demoOutput">把下午 3 点的会议通知，发到<mark class="hl">智汇通</mark>群里。</span><span class="caret" aria-hidden="true"></span>
+              </p>
+            </div>
+
+            <!-- 一体化操作底栏：1:1 真实纯声波小胶囊 + 右 Ctrl 清晰引导 -->
+            <div class="editor-dock">
+              <div class="capsule-inline" aria-hidden="true">
+                <span class="wave-bars wave-bars-real">
+                  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </span>
+              </div>
+              <div class="dock-guide">
+                <span>按一下</span>
+                <kbd class="keycap">右 Ctrl</kbd>
+                <span>开始说话，再按一下结束</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#download">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 5.5L10.5 4.4V11.5H3V5.5ZM11.8 4.2L21 3V11.5H11.8V4.2ZM3 12.8H10.5V19.9L3 18.8V12.8ZM11.8 12.8H21V21L11.8 19.7V12.8Z" fill="currentColor" />
+            </svg>
+            下载安装版
+          </a>
+          <a class="btn btn-secondary" href="#download-portable">
+            下载免安装绿色版
+          </a>
+        </div>
+
+        <div class="hero-meta">
+          <span>纯离线本地运行</span>
+          <span class="sep">|</span>
+          <span>数据全留本机</span>
+          <span class="sep">|</span>
+          <span>支持 Windows 10 / 11</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 特色 1：纯离线全本地，数据安全可控（左文右图） -->
+    <section class="feature-band" id="features">
+      <div class="container feature-grid">
+        <div>
+          <p class="eyebrow">纯本地 · 数据可控</p>
+          <h2 class="section-h2">纯离线本地运行，数据始终留在自己电脑</h2>
+          <p class="section-desc">
+            不管电脑是否离线、不管是否能上网，全过程都在本地电脑完成，不联网、不上传，数据始终留在自己电脑里。默认不保存录音与打字记录，真正做到安全可控。
+          </p>
+          <div class="pill-row">
+            <span class="pill-tag">纯离线不联网</span>
+            <span class="pill-tag">数据全留本机</span>
+            <span class="pill-tag">安全自主可控</span>
+          </div>
+        </div>
+
+        <div class="visual-col">
+          <div class="visual-card tinted">
+            <div class="trust-rows">
+              <div class="trust-row">
+                <span class="trust-check">✓</span>
+                <div>
+                  <strong>天生纯离线，从不联网</strong>
+                  <span>无论有无网络，软件本身不产生任何对外连接</span>
+                </div>
+              </div>
+              <div class="trust-row">
+                <span class="trust-check">✓</span>
+                <div>
+                  <strong>数据全留本地电脑</strong>
+                  <span>语音识别与词库都在本机，默认不存录音和记录</span>
+                </div>
+              </div>
+              <div class="trust-row">
+                <span class="trust-check">✓</span>
+                <div>
+                  <strong>不监控键盘，安全放心</strong>
+                  <span>不读取密码与按键操作，安心适配办公安全环境</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 特色 2：办公抗噪，只听你说话（左图右文） -->
+    <section class="feature-band soft">
+      <div class="container feature-grid reverse">
+        <div class="visual-col">
+          <div class="visual-card">
+            <div class="noise-list">
+              <span class="noise-pill"><s>键盘敲击声</s> <b>已过滤</b></span>
+              <span class="noise-pill"><s>旁边同事聊天</s> <b>已挡掉</b></span>
+              <span class="noise-pill"><s>空调环境噪音</s> <b>已消除</b></span>
+            </div>
+
+            <div class="clean-capsule-row">
+              <div class="clean-capsule-left">
+                <span class="capsule-dot"></span>
+                <span class="wave-bars">
+                  <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                </span>
+                <span class="clean-capsule-label">只收录你的清晰声音</span>
+              </div>
+              <span class="clean-capsule-tag">自动降噪中</span>
+            </div>
+
+            <div class="verified-output">
+              <div class="verified-head">
+                <span>✓ 已开启「只听我的声音」</span>
+              </div>
+              <p class="verified-text">明天上午 10 点在三楼会议室开会，请大家准时参加。</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p class="eyebrow">办公抗噪</p>
+          <h2 class="section-h2">办公室再吵，也能听得清</h2>
+          <p class="section-desc">
+            说话时自动过滤键盘声和环境底噪，安静停顿时不会乱出字。还能花 5 秒录一段自己的声音，开启「只听我的声音」，旁边同事讲话也不会录进去。
+          </p>
+          <div class="pill-row">
+            <span class="pill-tag">自动降噪</span>
+            <span class="pill-tag">5 秒只认本人声音</span>
+            <span class="pill-tag">安静不乱出字</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 特色 3：行业、企业、个人三级本地词库（左文右图） -->
+    <section class="feature-band">
+      <div class="container feature-grid">
+        <div>
+          <p class="eyebrow">多级本地词库</p>
+          <h2 class="section-h2">行业、企业、个人词库，专词人名都认准</h2>
+          <p class="section-desc">
+            内置常用行业词库，支持单位统一配置企业词库，也能随时维护自己的个人词库，所有词库均保存在本地电脑。平时说错某个词，右键改一次就能记住，还能一键切换「他 / 她 / 它」。
+          </p>
+          <div class="pill-row">
+            <span class="pill-tag">行业词库</span>
+            <span class="pill-tag">企业词库</span>
+            <span class="pill-tag">个人词库</span>
+          </div>
+        </div>
+
+        <div class="visual-col">
+          <div class="visual-card tinted">
+            <div class="lexicon-tiers">
+              <div class="lexicon-tier">
+                <span class="tier-badge">行业词库</span>
+                <span>随软件自带常见行业与办公专词，打开就能用</span>
+              </div>
+              <div class="lexicon-tier">
+                <span class="tier-badge">企业词库</span>
+                <span>单位统一维护系统名、部门名与简称，全员一致</span>
+              </div>
+              <div class="lexicon-tier">
+                <span class="tier-badge">个人词库</span>
+                <span>自己随时添加人名与常用词，右键改错自动记住</span>
+              </div>
+            </div>
+
+            <div class="rescue-rows">
+              <div class="rescue-row">
+                <div class="rescue-pair">
+                  <span class="rescue-old">智慧通</span>
+                  <span class="rescue-arrow">→</span>
+                  <span class="rescue-new">智汇通</span>
+                </div>
+                <span class="rescue-tag">词库自动改对</span>
+              </div>
+              <div class="rescue-row">
+                <div class="rescue-pair">
+                  <span class="rescue-old">发份pdf到oa</span>
+                  <span class="rescue-arrow">→</span>
+                  <span class="rescue-new">发份 PDF 到 OA</span>
+                </div>
+                <span class="rescue-tag">英文自动大写</span>
+              </div>
+            </div>
+
+            <div class="quick-tools-bar">
+              <span>全部词库仅存本地 · 一键切换代词</span>
+              <span class="pronoun-pills">
+                <span>他</span><span>她</span><span>它</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 特色 4：不换输入法，全软件都能打（左图右文） -->
+    <section class="feature-band soft">
+      <div class="container feature-grid reverse">
+        <div class="visual-col">
+          <div class="visual-card">
+            <div class="app-grid">
+              <div class="app-tile"><strong>Word</strong><span>写文档</span></div>
+              <div class="app-tile"><strong>WPS</strong><span>做材料</span></div>
+              <div class="app-tile"><strong>微信</strong><span>回消息</span></div>
+              <div class="app-tile"><strong>Excel</strong><span>填表格</span></div>
+              <div class="app-tile"><strong>浏览器</strong><span>写邮件</span></div>
+              <div class="app-tile"><strong>单位 OA</strong><span>老软件也能打</span></div>
+            </div>
+
+            <div class="compat-strip">
+              <span>按一下 <kbd class="capsule-kbd">右 Ctrl</kbd> 说话 · 再按一下结束上屏</span>
+              <span class="compat-toast">✓ 原剪贴板完好保留</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <p class="eyebrow">简单顺手</p>
+          <h2 class="section-h2">不用换输入法，哪都能直接说</h2>
+          <p class="section-desc">
+            继续保留你习惯的搜狗、微信或微软输入法，想说话打字时按一下右 Ctrl 就行，说完再按一下文字直接上屏。文档、聊天、表格和单位老软件都能用，也不会弄丢你刚复制的东西。
+          </p>
+          <div class="pill-row">
+            <span class="pill-tag">不换原输入法</span>
+            <span class="pill-tag">全软件通用</span>
+            <span class="pill-tag">不丢剪贴板</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 下载区 -->
+    <section class="download-section" id="download">
+      <div class="container">
+        <h2 class="download-title"><span class="accent">下载即用</span>，怎么顺手怎么选</h2>
+        <p class="download-sub">内置离线语音能力，不用装插件，打开即用</p>
+
+        <div class="download-grid">
+          <!-- 标准安装版 -->
+          <div class="dl-card featured">
+            <div>
+              <div class="dl-head">
+                <div class="dl-title-wrap">
+                  <span class="dl-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                      <path d="M3 5.5L10.5 4.4V11.5H3V5.5ZM11.8 4.2L21 3V11.5H11.8V4.2ZM3 12.8H10.5V19.9L3 18.8V12.8ZM11.8 12.8H21V21L11.8 19.7V12.8Z" fill="currentColor" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3>标准安装版</h3>
+                    <div class="dl-ver">Windows 10/11 · 双击安装</div>
+                  </div>
+                </div>
+                <span class="dl-badge">推荐</span>
+              </div>
+              <p class="dl-desc">
+                像普通电脑软件一样双击安装，装完自动生成快捷方式并支持开机启动，以后覆盖升级也会保留你的个人词库和设置。
+              </p>
+            </div>
+
+            <div class="dl-footer">
+              <a class="btn btn-primary" href="../dist/typeoffline-2.4.0-setup.exe" download>下载标准安装版</a>
+            </div>
+          </div>
+
+          <!-- 免安装绿色版 -->
+          <div class="dl-card" id="download-portable">
+            <div>
+              <div class="dl-head">
+                <div class="dl-title-wrap">
+                  <span class="dl-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                      <path d="M4 7a2 2 0 0 1 2-2h4.2l2 2H18a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+                      <path d="M12 10v5m0 0l-2.2-2.2M12 15l2.2-2.2" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
+                  <div>
+                    <h3>免安装绿色版</h3>
+                    <div class="dl-ver">Windows 10/11 · 解压即用</div>
+                  </div>
+                </div>
+                <span class="dl-badge green">绿色免装</span>
+              </div>
+              <p class="dl-desc">
+                不需要管理员权限，也不用安装。解压后直接双击 typeoffline.exe 就能说话打字，整个文件夹拷走就能换电脑继续用。
+              </p>
+            </div>
+
+            <div class="dl-footer">
+              <a class="btn btn-outline" href="../dist/typeoffline-2.4.0-win-x64-portable.zip" download>下载免安装绿色版</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 极简 3 步使用说明 -->
+        <div class="quickstart-bar">
+          <div class="qs-step">
+            <span class="qs-num">1</span>
+            <div>
+              <strong>打开软件</strong>
+              <span>双击启动，按提示试一下麦克风</span>
+            </div>
+          </div>
+          <div class="qs-step">
+            <span class="qs-num">2</span>
+            <div>
+              <strong>按右 Ctrl 开始</strong>
+              <span>点开任意输入框，按一下右 Ctrl 开始说话</span>
+            </div>
+          </div>
+          <div class="qs-step">
+            <span class="qs-num">3</span>
+            <div>
+              <strong>再按一下上屏</strong>
+              <span>说完再按一下右 Ctrl，文字立刻出现在光标处</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 极简单行页脚 -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>typeoffline · 纯离线 Windows 语音输入工具</div>
+      <div>v2.4.0 · 纯离线 · 全本地 · 数据安全可控</div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var scenes = [
+        {
+          spokenHtml: "把下午三点的会议通知，发到<span class=\"del\">智慧通</span>群里。",
+          outputHtml: "把下午 3 点的会议通知，发到<mark class=\"hl\">智汇通</mark>群里。"
+        },
+        {
+          spokenHtml: "<span class=\"del\">嗯，那个，我</span>我下午去趟办公室，顺便把这份<span class=\"del\">pdf</span>发到<span class=\"del\">oa</span>里。",
+          outputHtml: "下午去趟办公室，顺便把这份 <mark class=\"hl\">PDF</mark> 发到 <mark class=\"hl\">OA</mark> 里。"
+        }
+      ];
+
+      var spokenEl = document.getElementById("demoSpoken");
+      var outputEl = document.getElementById("demoOutput");
+      var tabs = document.querySelectorAll(".editor-tab");
+      var current = 0;
+
+      function renderScene(idx) {
+        current = idx;
+        var s = scenes[idx];
+        spokenEl.innerHTML = s.spokenHtml;
+        outputEl.innerHTML = s.outputHtml;
+        tabs.forEach(function (t, i) {
+          var active = i === idx;
+          t.classList.toggle("active", active);
+          t.setAttribute("aria-selected", active ? "true" : "false");
+        });
+      }
+
+      var timer = setInterval(function () {
+        renderScene((current + 1) % scenes.length);
+      }, 5000);
+
+      tabs.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          clearInterval(timer);
+          renderScene(parseInt(btn.getAttribute("data-scene"), 10) || 0);
+        });
+      });
+
+      // Sticky navbar shadow & active nav link
+      var navbar = document.getElementById("navbar");
+      var navLinks = document.querySelectorAll(".nav-links a[href^='#']");
+      var sections = ["home", "features", "download"].map(function (id) {
+        return document.getElementById(id);
+      });
+
+      function onScroll() {
+        var y = window.scrollY || 0;
+        navbar.classList.toggle("scrolled", y > 8);
+        var activeId = "home";
+        if (window.innerHeight + y >= document.documentElement.scrollHeight - 40) {
+          activeId = "download";
+        } else {
+          for (var i = 0; i < sections.length; i++) {
+            if (sections[i] && y + 260 >= sections[i].offsetTop) {
+              activeId = sections[i].id;
+            }
+          }
+        }
+        navLinks.forEach(function (a) {
+          a.classList.toggle("active", a.getAttribute("href") === "#" + activeId);
+        });
+      }
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+    })();
+  </script>
+</body>
+</html>

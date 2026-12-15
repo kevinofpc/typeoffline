@@ -1,0 +1,1255 @@
+[
+  {
+    "id": "t_hb_01",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "请大家补要在公共群里转发涉密文件和未公开的财务经营数据。",
+    "expected": "请大家不要在公共群里转发涉密文件和未公开的财务经营数据。",
+    "must_contain": [
+      "不要"
+    ],
+    "must_not_contain": [
+      "补要"
+    ]
+  },
+  {
+    "id": "t_hb_02",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "这条SQL查询语句缺召联合索引，高峰期全表扫描把内存打满了",
+    "expected": "这条SQL查询语句缺少联合索引，高峰期全表扫描把内存打满了。",
+    "must_contain": [
+      "缺少"
+    ],
+    "must_not_contain": [
+      "缺召"
+    ]
+  },
+  {
+    "id": "t_hb_03",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "麻烦你把下周布门例会的议程提前整理好发到群里",
+    "expected": "麻烦你把下周部门例会的议程提前整理好发到群里。",
+    "must_contain": [
+      "部门"
+    ],
+    "must_not_contain": [
+      "布门"
+    ]
+  },
+  {
+    "id": "t_hb_04",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "这笔预付款缺少队应的验收单据请经办人补齐附件后再走审批",
+    "expected": "这笔预付款缺少对应的验收单据，请经办人补齐附件后再走审批。",
+    "must_contain": [
+      "对应"
+    ],
+    "must_not_contain": [
+      "队应"
+    ]
+  },
+  {
+    "id": "t_hb_05",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "这批裁购合同的审批流程已经走完，可以安排供应商发货了",
+    "expected": "这批采购合同的审批流程已经走完，可以安排供应商发货了。",
+    "must_contain": [
+      "采购"
+    ],
+    "must_not_contain": [
+      "裁购"
+    ]
+  },
+  {
+    "id": "t_hb_06",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "服务器机房空调告警刚刚恢复值班人员继续观察两小时温度曲献",
+    "expected": "服务器机房空调告警刚刚恢复，值班人员继续观察两小时温度曲线。",
+    "must_contain": [
+      "曲线"
+    ],
+    "must_not_contain": [
+      "曲献"
+    ]
+  },
+  {
+    "id": "t_hb_07",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "这个模块的单元测市覆盖率还不够，请把边界异常分支补齐。",
+    "expected": "这个模块的单元测试覆盖率还不够，请把边界异常分支补齐。",
+    "must_contain": [
+      "测试"
+    ],
+    "must_not_contain": [
+      "测市"
+    ]
+  },
+  {
+    "id": "t_hb_08",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "最近车间原材料库存偏高计划部要和采购部联洞压缩备货周期",
+    "expected": "最近车间原材料库存偏高，计划部要和采购部联动压缩备货周期。",
+    "must_contain": [
+      "联动"
+    ],
+    "must_not_contain": [
+      "联洞"
+    ]
+  },
+  {
+    "id": "t_hb_09",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "请运维同事今晚十点升级一下测市环境的数据库补丁",
+    "expected": "请运维同事今晚十点升级一下测试环境的数据库补丁。",
+    "must_contain": [
+      "测试"
+    ],
+    "must_not_contain": [
+      "测市"
+    ]
+  },
+  {
+    "id": "t_hb_10",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "关于暑期高温补贴的发坊明细人资部已经公示在内部公告栏了",
+    "expected": "关于暑期高温补贴的发放明细，人资部已经公示在内部公告栏了。",
+    "must_contain": [
+      "发放"
+    ],
+    "must_not_contain": [
+      "发坊"
+    ]
+  },
+  {
+    "id": "t_hb_11",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "会议投影仪的无线投屏模块偶尔断联让信息技术部明天来检修",
+    "expected": "会议投影仪的无线投屏模块偶尔断连，让信息技术部明天来检修。",
+    "must_contain": [
+      "断连"
+    ],
+    "must_not_contain": [
+      "断联"
+    ]
+  },
+  {
+    "id": "t_hb_12",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "今天下午两点停殿检修备用发电机请提前保存好正在编辑的文稿",
+    "expected": "今天下午两点停电检修备用发电机，请提前保存好正在编辑的文稿。",
+    "must_contain": [
+      "停电"
+    ],
+    "must_not_contain": [
+      "停殿"
+    ]
+  },
+  {
+    "id": "t_hb_13",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "生产排程临时插了一笔加急订单仓库抓紧核查齐套武料情况",
+    "expected": "生产排程临时插了一笔加急订单，仓库抓紧核查齐套物料情况。",
+    "must_contain": [
+      "物料"
+    ],
+    "must_not_contain": [
+      "武料"
+    ]
+  },
+  {
+    "id": "t_hb_14",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "请各分公司把期度安全生产费用的提取和使用台账报备安环部",
+    "expected": "请各分公司把季度安全生产费用的提取和使用台账报备安环部。",
+    "must_contain": [
+      "季度"
+    ],
+    "must_not_contain": [
+      "期度"
+    ]
+  },
+  {
+    "id": "t_hb_15",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "这套报表工具支持一键导出表格和图表身去了大量手工粘贴",
+    "expected": "这套报表工具支持一键导出表格和图表，省去了大量手工粘贴。",
+    "must_contain": [
+      "省去"
+    ],
+    "must_not_contain": [
+      "身去"
+    ]
+  },
+  {
+    "id": "t_hb_16",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "这个接沟的超时重试机制没有加退避时间容易引发雪崩效应",
+    "expected": "这个接口的超时重试机制没有加退避时间，容易引发雪崩效应。",
+    "must_contain": [
+      "接口"
+    ],
+    "must_not_contain": [
+      "接沟"
+    ]
+  },
+  {
+    "id": "t_hb_17",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "下个月要启动年度体检预约请各位涌工留意内部邮件通知",
+    "expected": "下个月要启动年度体检预约，请各位员工留意内部邮件通知。",
+    "must_contain": [
+      "员工"
+    ],
+    "must_not_contain": [
+      "涌工"
+    ]
+  },
+  {
+    "id": "t_hb_18",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "这个方案的整体框架没问题就是实以周期安排得有点紧",
+    "expected": "这个方案的整体框架没问题，就是实施周期安排得有点紧。",
+    "must_contain": [
+      "实施"
+    ],
+    "must_not_contain": [
+      "实以"
+    ]
+  },
+  {
+    "id": "t_hb_19",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "这座便电站的智能巡检改造完成后人工抄表工作量减少了八成",
+    "expected": "这座变电站的智能巡检改造完成后，人工抄表工作量减少了八成。",
+    "must_contain": [
+      "变电"
+    ],
+    "must_not_contain": [
+      "便电"
+    ]
+  },
+  {
+    "id": "t_hb_20",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "请物扭部确认一下这批冷链药品的在途温控记录是否连续完整",
+    "expected": "请物流部确认一下这批冷链药品的在途温控记录是否连续完整。",
+    "must_contain": [
+      "物流"
+    ],
+    "must_not_contain": [
+      "物扭"
+    ]
+  },
+  {
+    "id": "t_hb_21",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "客户反馈登奴页面加载偏慢前端抓紧排查一下静态资源缓存",
+    "expected": "客户反馈登录页面加载偏慢，前端抓紧排查一下静态资源缓存。",
+    "must_contain": [
+      "登录"
+    ],
+    "must_not_contain": [
+      "登奴"
+    ]
+  },
+  {
+    "id": "t_hb_22",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "请把客户寄来的纸自盖章协议扫描归档原件交档案室入库",
+    "expected": "请把客户寄来的纸质盖章协议扫描归档，原件交档案室入库。",
+    "must_contain": [
+      "纸质"
+    ],
+    "must_not_contain": [
+      "纸自"
+    ]
+  },
+  {
+    "id": "t_hb_23",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "刚才客不在电话里确认了交付验收标准我整理好纪要马上发你",
+    "expected": "刚才客户在电话里确认了交付验收标准，我整理好纪要马上发你。",
+    "must_contain": [
+      "客户"
+    ],
+    "must_not_contain": [
+      "客不"
+    ]
+  },
+  {
+    "id": "t_hb_24",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "请把本周线上故障的根因分析炮告和防复发措施提交给技术总监",
+    "expected": "请把本周线上故障的根因分析报告和防复发措施提交给技术总监。",
+    "must_contain": [
+      "报告"
+    ],
+    "must_not_contain": [
+      "炮告"
+    ]
+  },
+  {
+    "id": "t_hb_25",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "移动端安装包体积偏大客户端团队看看能不能裁剪掉无运依赖",
+    "expected": "移动端安装包体积偏大，客户端团队看看能不能裁剪掉无用依赖。",
+    "must_contain": [
+      "无用"
+    ],
+    "must_not_contain": [
+      "无运"
+    ]
+  },
+  {
+    "id": "t_py_01",
+    "type": "polyphone",
+    "context": "",
+    "raw": "正文第一次出现全称时请在括号里注明规范检称后文统一沿用",
+    "expected": "正文第一次出现全称时请在括号里注明规范简称，后文统一沿用。",
+    "must_contain": [
+      "简称"
+    ],
+    "must_not_contain": [
+      "检称"
+    ]
+  },
+  {
+    "id": "t_py_02",
+    "type": "polyphone",
+    "context": "",
+    "raw": "所有权限变更操作都会写入不可篡改的安全审记日志",
+    "expected": "所有权限变更操作都会写入不可篡改的安全审计日志。",
+    "must_contain": [
+      "审计"
+    ],
+    "must_not_contain": [
+      "审记"
+    ]
+  },
+  {
+    "id": "t_py_03",
+    "type": "polyphone",
+    "context": "",
+    "raw": "这次版本发布涉及核心账务链路，灰度验收非常重药",
+    "expected": "这次版本发布涉及核心账务链路，灰度验收非常重要。",
+    "must_contain": [
+      "重要"
+    ],
+    "must_not_contain": [
+      "重药"
+    ]
+  },
+  {
+    "id": "t_py_04",
+    "type": "polyphone",
+    "context": "",
+    "raw": "新旧算法在召回率上的茶异不大，但响应耗时会明显更低。",
+    "expected": "新旧算法在召回率上的差异不大，但响应耗时会明显更低。",
+    "must_contain": [
+      "差异"
+    ],
+    "must_not_contain": [
+      "茶异"
+    ]
+  },
+  {
+    "id": "t_py_05",
+    "type": "polyphone",
+    "context": "",
+    "raw": "刚才扫描件分辨率太低看不清印章麻烦重信拍一份高清的发过来",
+    "expected": "刚才扫描件分辨率太低看不清印章，麻烦重新拍一份高清的发过来。",
+    "must_contain": [
+      "重新"
+    ],
+    "must_not_contain": [
+      "重信"
+    ]
+  },
+  {
+    "id": "t_py_06",
+    "type": "polyphone",
+    "context": "",
+    "raw": "年度财务报表附注要严格按照新会记准则的要求来披露",
+    "expected": "年度财务报表附注要严格按照新会计准则的要求来披露。",
+    "must_contain": [
+      "会计"
+    ],
+    "must_not_contain": [
+      "会记"
+    ]
+  },
+  {
+    "id": "t_py_07",
+    "type": "polyphone",
+    "context": "",
+    "raw": "检测中心完成抽检后三个工作日内初具带公章的检验报告",
+    "expected": "检测中心完成抽检后三个工作日内出具带公章的检验报告。",
+    "must_contain": [
+      "出具"
+    ],
+    "must_not_contain": [
+      "初具"
+    ]
+  },
+  {
+    "id": "t_py_08",
+    "type": "polyphone",
+    "context": "",
+    "raw": "产品上线前还要根据灰度反馈把接口限流阈值再掉整一轮",
+    "expected": "产品上线前还要根据灰度反馈把接口限流阈值再调整一轮。",
+    "must_contain": [
+      "调整"
+    ],
+    "must_not_contain": [
+      "掉整"
+    ]
+  },
+  {
+    "id": "t_py_09",
+    "type": "polyphone",
+    "context": "",
+    "raw": "请把本次专题会义形成的待办事项清单发到项目群里",
+    "expected": "请把本次专题会议形成的待办事项清单发到项目群里。",
+    "must_contain": [
+      "会议"
+    ],
+    "must_not_contain": [
+      "会义"
+    ]
+  },
+  {
+    "id": "t_py_10",
+    "type": "polyphone",
+    "context": "",
+    "raw": "请提前在手机上值机并保存好电子登记牌免得现场排队",
+    "expected": "请提前在手机上值机并保存好电子登机牌，免得现场排队。",
+    "must_contain": [
+      "登机"
+    ],
+    "must_not_contain": [
+      "登记"
+    ]
+  },
+  {
+    "id": "t_py_11",
+    "type": "polyphone",
+    "context": "",
+    "raw": "下周要和合作银航谈授信额度和贷款利率续签的事",
+    "expected": "下周要和合作银行谈授信额度和贷款利率续签的事。",
+    "must_contain": [
+      "银行"
+    ],
+    "must_not_contain": [
+      "银航"
+    ]
+  },
+  {
+    "id": "t_py_12",
+    "type": "polyphone",
+    "context": "",
+    "raw": "这份白皮书重点分析了制造业数字化转型当前的航业趋势",
+    "expected": "这份白皮书重点分析了制造业数字化转型当前的行业趋势。",
+    "must_contain": [
+      "行业"
+    ],
+    "must_not_contain": [
+      "航业"
+    ]
+  },
+  {
+    "id": "t_py_13",
+    "type": "polyphone",
+    "context": "",
+    "raw": "宣传片结尾配乐的曲掉再舒缓一点，整体氛围会更稳重",
+    "expected": "宣传片结尾配乐的曲调再舒缓一点，整体氛围会更稳重。",
+    "must_contain": [
+      "曲调"
+    ],
+    "must_not_contain": [
+      "曲掉"
+    ]
+  },
+  {
+    "id": "t_py_14",
+    "type": "polyphone",
+    "context": "",
+    "raw": "大体积安装包采用分片断点续传，可以大幅提升传书稳定性",
+    "expected": "大体积安装包采用分片断点续传，可以大幅提升传输稳定性。",
+    "must_contain": [
+      "传输"
+    ],
+    "must_not_contain": [
+      "传书"
+    ]
+  },
+  {
+    "id": "t_py_15",
+    "type": "polyphone",
+    "context": "",
+    "raw": "这次纪念邮票的发航量比较有限，需要提前向邮局预约",
+    "expected": "这次纪念邮票的发行量比较有限，需要提前向邮局预约。",
+    "must_contain": [
+      "发行"
+    ],
+    "must_not_contain": [
+      "发航"
+    ]
+  },
+  {
+    "id": "t_py_16",
+    "type": "polyphone",
+    "context": "",
+    "raw": "宣传画册送印之前，文字和图表数字必须经过三遍人工叫对。",
+    "expected": "宣传画册送印之前，文字和图表数字必须经过三遍人工校对。",
+    "must_contain": [
+      "校对"
+    ],
+    "must_not_contain": [
+      "叫对"
+    ]
+  },
+  {
+    "id": "t_py_17",
+    "type": "polyphone",
+    "context": "",
+    "raw": "他下周一要去外地驻场初差五天机票和酒店已经订好了",
+    "expected": "他下周一要去外地驻场出差五天，机票和酒店已经订好了。",
+    "must_contain": [
+      "出差"
+    ],
+    "must_not_contain": [
+      "初差"
+    ]
+  },
+  {
+    "id": "t_py_18",
+    "type": "polyphone",
+    "context": "",
+    "raw": "先把温湿度仪表的零点漂移教准好再记录实验数据",
+    "expected": "先把温湿度仪表的零点漂移校准好，再记录实验数据。",
+    "must_contain": [
+      "校准"
+    ],
+    "must_not_contain": [
+      "教准"
+    ]
+  },
+  {
+    "id": "t_py_19",
+    "type": "polyphone",
+    "context": "",
+    "raw": "客户那边催得很招急今天务必先把临时应急补丁发出去",
+    "expected": "客户那边催得很着急，今天务必先把临时应急补丁发出去。",
+    "must_contain": [
+      "着急"
+    ],
+    "must_not_contain": [
+      "招急"
+    ]
+  },
+  {
+    "id": "t_py_20",
+    "type": "polyphone",
+    "context": "",
+    "raw": "通知已经下发到各职能触事，请大家在周五下班前反馈意见",
+    "expected": "通知已经下发到各职能处室，请大家在周五下班前反馈意见。",
+    "must_contain": [
+      "处室"
+    ],
+    "must_not_contain": [
+      "触事"
+    ]
+  },
+  {
+    "id": "t_pn_01",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "西北算力枢纽节点的液冷机柜集群正在栏州新区加紧调试",
+    "expected": "西北算力枢纽节点的液冷机柜集群正在兰州新区加紧调试。",
+    "must_contain": [
+      "兰州"
+    ],
+    "must_not_contain": [
+      "栏州"
+    ]
+  },
+  {
+    "id": "t_pn_02",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "物联网传感器产线的自动化升级案例我们去吴锡考察过两次",
+    "expected": "物联网传感器产线的自动化升级案例我们去无锡考察过两次。",
+    "must_contain": [
+      "无锡"
+    ],
+    "must_not_contain": [
+      "吴锡"
+    ]
+  },
+  {
+    "id": "t_pn_03",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "动力电池模组的新增产能主要布局在昌州新能源产业园",
+    "expected": "动力电池模组的新增产能主要布局在常州新能源产业园。",
+    "must_contain": [
+      "常州"
+    ],
+    "must_not_contain": [
+      "昌州"
+    ]
+  },
+  {
+    "id": "t_pn_04",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "能源化工基地的智能消防联动系统已经在言安园区投入值守",
+    "expected": "能源化工基地的智能消防联动系统已经在延安园区投入值守。",
+    "must_contain": [
+      "延安"
+    ],
+    "must_not_contain": [
+      "言安"
+    ]
+  },
+  {
+    "id": "t_pn_05",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "页岩气开采监测数据实时回传平台已经在服陵气田稳定运行",
+    "expected": "页岩气开采监测数据实时回传平台已经在涪陵气田稳定运行。",
+    "must_contain": [
+      "涪陵"
+    ],
+    "must_not_contain": [
+      "服陵"
+    ]
+  },
+  {
+    "id": "t_pn_06",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "钛合金精密锻件的超声探伤生产线在保鸡高新区验收合格",
+    "expected": "钛合金精密锻件的超声探伤生产线在宝鸡高新区验收合格。",
+    "must_contain": [
+      "宝鸡"
+    ],
+    "must_not_contain": [
+      "保鸡"
+    ]
+  },
+  {
+    "id": "t_pn_07",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "南繁育种实验室的物联网温室监控平台已经在山亚崖州湾投用",
+    "expected": "南繁育种实验室的物联网温室监控平台已经在三亚崖州湾投用。",
+    "must_contain": [
+      "三亚"
+    ],
+    "must_not_contain": [
+      "山亚"
+    ]
+  },
+  {
+    "id": "t_pn_08",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "稀土永磁材料研发联合实验室今年落户在甘州高新区。",
+    "expected": "稀土永磁材料研发联合实验室今年落户在赣州高新区。",
+    "must_contain": [
+      "赣州"
+    ],
+    "must_not_contain": [
+      "甘州"
+    ]
+  },
+  {
+    "id": "t_pn_09",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "特高压输变电设备的出厂耐压试验定在恒阳工厂进行",
+    "expected": "特高压输变电设备的出厂耐压试验定在衡阳工厂进行。",
+    "must_contain": [
+      "衡阳"
+    ],
+    "must_not_contain": [
+      "恒阳"
+    ]
+  },
+  {
+    "id": "t_pn_10",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "红色教育基地数字化展馆的语音导览系统在尊义正式上线",
+    "expected": "红色教育基地数字化展馆的语音导览系统在遵义正式上线。",
+    "must_contain": [
+      "遵义"
+    ],
+    "must_not_contain": [
+      "尊义"
+    ]
+  },
+  {
+    "id": "t_pn_11",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "每一批出厂零部件都打上了二维码纳入全生命周期质亮追溯体系",
+    "expected": "每一批出厂零部件都打上了二维码，纳入全生命周期质量追溯体系。",
+    "must_contain": [
+      "质量追溯体系"
+    ],
+    "must_not_contain": [
+      "质亮追溯体系"
+    ]
+  },
+  {
+    "id": "t_pn_12",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "网关前面已经挂了两台负栽均衡设备单节点宕机不会影响业务访问",
+    "expected": "网关前面已经挂了两台负载均衡设备，单节点宕机不会影响业务访问。",
+    "must_contain": [
+      "负载均衡"
+    ],
+    "must_not_contain": [
+      "负栽均衡"
+    ]
+  },
+  {
+    "id": "t_pn_13",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "日志表数据量太大建议按月份做冷热纷离把历史数据归档到对象存储",
+    "expected": "日志表数据量太大，建议按月份做冷热分离，把历史数据归档到对象存储。",
+    "must_contain": [
+      "冷热分离"
+    ],
+    "must_not_contain": [
+      "冷热纷离"
+    ]
+  },
+  {
+    "id": "t_pn_14",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "按照网络安全法要求，关键系统操作审计日志流存周期不得少于六个月",
+    "expected": "按照网络安全法要求，关键系统操作审计日志留存周期不得少于六个月。",
+    "must_contain": [
+      "日志留存"
+    ],
+    "must_not_contain": [
+      "日志流存"
+    ]
+  },
+  {
+    "id": "t_pn_15",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "流水线里卡死了门禁规则静态代马扫描有高危漏洞就不允许合并主干",
+    "expected": "流水线里卡死了门禁规则，静态代码扫描有高危漏洞就不允许合并主干。",
+    "must_contain": [
+      "静态代码扫描"
+    ],
+    "must_not_contain": [
+      "静态代马扫描"
+    ]
+  },
+  {
+    "id": "t_pn_16",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "后端字段文档已经冻结下周一开始前后端正式进入接口联掉阶段",
+    "expected": "后端字段文档已经冻结，下周一开始前后端正式进入接口联调阶段。",
+    "must_contain": [
+      "接口联调"
+    ],
+    "must_not_contain": [
+      "接口联掉"
+    ]
+  },
+  {
+    "id": "t_pn_17",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "远程办公接入统一升级到另信任架构，按最小权限动态授信",
+    "expected": "远程办公接入统一升级到零信任架构，按最小权限动态授信。",
+    "must_contain": [
+      "零信任架构"
+    ],
+    "must_not_contain": [
+      "另信任架构"
+    ]
+  },
+  {
+    "id": "t_pn_18",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "财务公司上线司库系统后，全集团的账户资金归及率提升到了九成以上",
+    "expected": "财务公司上线司库系统后，全集团的账户资金归集率提升到了九成以上。",
+    "must_contain": [
+      "资金归集"
+    ],
+    "must_not_contain": [
+      "资金归及"
+    ]
+  },
+  {
+    "id": "t_pn_19",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "调用外部征信接口时必须配置熔断将级策略，防止上游超时拖垮主流程",
+    "expected": "调用外部征信接口时必须配置熔断降级策略，防止上游超时拖垮主流程。",
+    "must_contain": [
+      "熔断降级"
+    ],
+    "must_not_contain": [
+      "熔断将级"
+    ]
+  },
+  {
+    "id": "t_pn_20",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "流水表超过五千万行以后查询变慢该规划按租户做分苦分表了",
+    "expected": "流水表超过五千万行以后，查询变慢，该规划按租户做分库分表了。",
+    "must_contain": [
+      "分库分表"
+    ],
+    "must_not_contain": [
+      "分苦分表"
+    ]
+  },
+  {
+    "id": "t_ctx_01",
+    "type": "context_disambig",
+    "context": "浙江省浙西化工新材料基地安全检查通知：",
+    "raw": "下周一专家组先赴渠州高新区开展现场督导",
+    "expected": "下周一专家组先赴衢州高新区开展现场督导。",
+    "must_contain": [
+      "衢州"
+    ],
+    "must_not_contain": [
+      "浙江省浙西化"
+    ]
+  },
+  {
+    "id": "t_ctx_02",
+    "type": "context_disambig",
+    "context": "关于信息系统网络安全渗透与基线合规要求：",
+    "raw": "上线前必须完成黑盒深透测试与操作系统机线核查",
+    "expected": "上线前必须完成黑盒渗透测试与操作系统基线核查。",
+    "must_contain": [
+      "渗透测试"
+    ],
+    "must_not_contain": [
+      "关于信息系统"
+    ]
+  },
+  {
+    "id": "t_ctx_03",
+    "type": "context_disambig",
+    "context": "湖南省长株潭轨道交通装备配套采购清单：",
+    "raw": "牵引变流器核心模块继续由珠洲产业基地直供",
+    "expected": "牵引变流器核心模块继续由株洲产业基地直供。",
+    "must_contain": [
+      "株洲"
+    ],
+    "must_not_contain": [
+      "湖南省长株潭"
+    ]
+  },
+  {
+    "id": "t_ctx_04",
+    "type": "context_disambig",
+    "context": "关于年度内部审计与法务合规检查工作方案：",
+    "raw": "请外部审记团队本月底前出据正式书面检查意见",
+    "expected": "请外部审计团队本月底前出具正式书面检查意见。",
+    "must_contain": [
+      "审计"
+    ],
+    "must_not_contain": [
+      "关于年度内部"
+    ]
+  },
+  {
+    "id": "t_ctx_05",
+    "type": "context_disambig",
+    "context": "本次会议用于讨论大模型本地部署显存与内存优化：",
+    "raw": "采用四比特莫型量化和内存映射后占用大幅下降",
+    "expected": "采用四比特模型量化和内存映射后占用大幅下降。",
+    "must_contain": [
+      "模型量化"
+    ],
+    "must_not_contain": [
+      "本次会议用于"
+    ]
+  },
+  {
+    "id": "t_ctx_06",
+    "type": "context_disambig",
+    "context": "关于江西省赣南地区稀土产业调研安排，本次拟前往",
+    "raw": "周三上午先到干州考察工业园区再赴瑞金座谈",
+    "expected": "周三上午先到赣州考察工业园区，再赴瑞金座谈。",
+    "must_contain": [
+      "赣州"
+    ],
+    "must_not_contain": [
+      "关于江西省赣"
+    ]
+  },
+  {
+    "id": "t_ctx_07",
+    "type": "context_disambig",
+    "context": "本次基建项目土建施工与监理验收流程说明：",
+    "raw": "管沟回填前必须完成隐避工程验收并留存照片",
+    "expected": "管沟回填前必须完成隐蔽工程验收并留存照片。",
+    "must_contain": [
+      "隐蔽工程验收"
+    ],
+    "must_not_contain": [
+      "本次基建项目"
+    ]
+  },
+  {
+    "id": "t_ctx_08",
+    "type": "context_disambig",
+    "context": "云原生微服务高可用架构设计规范（V2.0）：",
+    "raw": "核心下游接口调用全部强制接入容断降级与限流",
+    "expected": "核心下游接口调用全部强制接入熔断降级与限流。",
+    "must_contain": [
+      "熔断降级"
+    ],
+    "must_not_contain": [
+      "云原生微服务"
+    ]
+  },
+  {
+    "id": "t_ctx_09",
+    "type": "context_disambig",
+    "context": "集团司库体系建设与银行账户集中管控方案：",
+    "raw": "年底前将各二级子公司资金规集率提升至九成",
+    "expected": "年底前将各二级子公司资金归集率提升至九成。",
+    "must_contain": [
+      "归集"
+    ],
+    "must_not_contain": [
+      "集团司库体系"
+    ]
+  },
+  {
+    "id": "t_ctx_10",
+    "type": "context_disambig",
+    "context": "福建省闽南沿海风电与海缆通信扩容工程：",
+    "raw": "海上运维通信基站已在张州和全州同步完成割接",
+    "expected": "海上运维通信基站已在漳州和泉州同步完成割接。",
+    "must_contain": [
+      "漳州"
+    ],
+    "must_not_contain": [
+      "福建省闽南沿"
+    ]
+  },
+  {
+    "id": "t_ctx_11",
+    "type": "context_disambig",
+    "context": "关于江苏省苏南地区新能源产业链走访计划：",
+    "raw": "明天上午先去无西调研传感厂下午赶往常州",
+    "expected": "明天上午先去无锡调研传感厂，下午赶往常州。",
+    "must_contain": [
+      "无锡"
+    ],
+    "must_not_contain": [
+      "关于江苏省苏"
+    ]
+  },
+  {
+    "id": "t_ctx_12",
+    "type": "context_disambig",
+    "context": "广东省珠三角消费电子供应链质量审核日程：",
+    "raw": "质量部周二先到东管松山湖工厂复核治具精度",
+    "expected": "质量部周二先到东莞松山湖工厂复核治具精度。",
+    "must_contain": [
+      "东莞"
+    ],
+    "must_not_contain": [
+      "广东省珠三角"
+    ]
+  },
+  {
+    "id": "t_ctx_13",
+    "type": "context_disambig",
+    "context": "关于增值税一般纳税人进项发票认证管理规定：",
+    "raw": "财务部每月二十五日前完成近项税额勾选抵扣",
+    "expected": "财务部每月25日前完成进项税额勾选抵扣。",
+    "must_contain": [
+      "进项税额"
+    ],
+    "must_not_contain": [
+      "关于增值税一"
+    ]
+  },
+  {
+    "id": "t_ctx_14",
+    "type": "context_disambig",
+    "context": "广西壮族自治区汽车制造供应链协同平台一期：",
+    "raw": "目前已顺利接入流州百余家零部件配套厂商系统",
+    "expected": "目前已顺利接入柳州百余家零部件配套厂商系统。",
+    "must_contain": [
+      "柳州"
+    ],
+    "must_not_contain": [
+      "广西壮族自治"
+    ]
+  },
+  {
+    "id": "t_ctx_15",
+    "type": "context_disambig",
+    "context": "陕西省关中平原精密制造与面板产业协作会：",
+    "raw": "下周四上午赴保鸡考察钛材厂下午去显阳看玻璃线",
+    "expected": "下周四上午赴宝鸡考察钛材厂，下午去咸阳看玻璃线。",
+    "must_contain": [
+      "宝鸡"
+    ],
+    "must_not_contain": [
+      "陕西省关中平"
+    ]
+  },
+  {
+    "id": "t_keep_01",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "本次采购共计四十二台工作站和八台机架式服务器",
+    "expected": "本次采购共计四十二台工作站和八台机架式服务器。",
+    "must_contain": [],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_02",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "上半年营业收入同比增长百分之九点八，净利润增长百分之四点二",
+    "expected": "上半年营业收入同比增长百分之九点八，净利润增长百分之四点二。",
+    "must_contain": [],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_03",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "本次压测并发用户数达到五千人，平均响应时间八十五毫秒",
+    "expected": "本次压测并发用户数达到五千人，平均响应时间八十五毫秒。",
+    "must_contain": [],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_04",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "请企管部和法务部联合审核一下这份合资协议",
+    "expected": "请企管部和法务部联合审核一下这份合资协议。",
+    "must_contain": [
+      "企管部"
+    ],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_05",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "今年各事业部的KPI考核权重已经定稿下发了",
+    "expected": "今年各事业部的KPI考核权重已经定稿下发了。",
+    "must_contain": [
+      "KPI"
+    ],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_06",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "辛苦了，明天上午再对接",
+    "expected": "辛苦了，明天上午再对接。",
+    "must_contain": [],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_07",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "请财务核对一下专票和普票的税率与开票抬头",
+    "expected": "请财务核对一下专票和普票的税率与开票抬头。",
+    "must_contain": [
+      "专票"
+    ],
+    "must_not_contain": [
+      "专用发票"
+    ]
+  },
+  {
+    "id": "t_keep_08",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "请问差旅住宿标准在一线城市每天是多少元",
+    "expected": "请问差旅住宿标准在一线城市每天是多少元？",
+    "must_contain": [
+      "？"
+    ],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_09",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "下周去客户现场联调研发这边安排几个人过去",
+    "expected": "下周去客户现场联调，研发这边安排几个人过去？",
+    "must_contain": [
+      "？"
+    ],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_10",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "我们子公司今年成功入选专精特新小巨人企业",
+    "expected": "我们子公司今年成功入选专精特新小巨人企业。",
+    "must_contain": [
+      "专精特新"
+    ],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_11",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "这次系统割接预计需要全员停机多久呢",
+    "expected": "这次系统割接预计需要全员停机多久呢？",
+    "must_contain": [
+      "？"
+    ],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_12",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "新员工报到后请先去人资部提交入职材料",
+    "expected": "新员工报到后请先去人资部提交入职材料。",
+    "must_contain": [
+      "人资部"
+    ],
+    "must_not_contain": [
+      "人力资源部"
+    ]
+  },
+  {
+    "id": "t_keep_13",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "这份PDF扫描件太模糊了请重新导出清晰版本",
+    "expected": "这份PDF扫描件太模糊了，请重新导出清晰版本。",
+    "must_contain": [
+      "PDF"
+    ],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_14",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "请把ERP系统和OA审批流的数据接口尽快打通",
+    "expected": "请把ERP系统和OA审批流的数据接口尽快打通。",
+    "must_contain": [
+      "ERP",
+      "OA"
+    ],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_15",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "请各单位于十二月十五日前完成上报，严禁逾期漏报",
+    "expected": "请各单位于十二月十五日前完成上报，严禁逾期漏报。",
+    "must_contain": [
+      "严禁"
+    ],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_16",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "请把K8s集群的节点监控大屏权限开给运维值班组",
+    "expected": "请把K8s集群的节点监控大屏权限开给运维值班组。",
+    "must_contain": [
+      "K8s"
+    ],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_17",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "安环部明天上午要对危化品仓库做专项安全复查",
+    "expected": "安环部明天上午要对危化品仓库做专项安全复查。",
+    "must_contain": [
+      "安环部"
+    ],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_18",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "年底前必须完成等保三级测评和漏洞闭环整改",
+    "expected": "年底前必须完成等保三级测评和漏洞闭环整改。",
+    "must_contain": [
+      "等保三级"
+    ],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_19",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "同意，请按程序办理",
+    "expected": "同意，请按程序办理。",
+    "must_contain": [],
+    "must_not_contain": []
+  },
+  {
+    "id": "t_keep_20",
+    "type": "anti_paraphrase",
+    "context": "",
+    "raw": "请先核实金额后再审批",
+    "expected": "请先核实金额后再审批。",
+    "must_contain": [],
+    "must_not_contain": []
+  }
+]

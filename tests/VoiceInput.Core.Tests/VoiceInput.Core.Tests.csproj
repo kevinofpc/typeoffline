@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <Import Project="..\TestKit\TestProject.targets" />
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\VoiceInput.Core\VoiceInput.Core.csproj" />
+    <ProjectReference Include="..\..\src\VoiceInput.Platform\VoiceInput.Platform.csproj" />
+  </ItemGroup>
+  <Import Project="..\..\build\Native.targets" />
+</Project>

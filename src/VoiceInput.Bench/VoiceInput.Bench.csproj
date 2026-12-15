@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- M0 选型验证：命令行基准测试与录音工具。net8.0，可在 Windows 与 Linux 上运行（record 子命令仅 Windows）。 -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>VoiceInput.Bench</RootNamespace>
+    <AssemblyName>VoiceInput.Bench</AssemblyName>
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\VoiceInput.Core\VoiceInput.Core.csproj" />
+    <ProjectReference Include="..\VoiceInput.Platform\VoiceInput.Platform.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\VoiceInput.Core\Assets\selftest_10s.wav" Link="Assets\selftest_10s.wav" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\VoiceInput.Core\Assets\selftest_10s.wav')" />
+  </ItemGroup>
+  <Import Project="..\..\build\Native.targets" />
+</Project>

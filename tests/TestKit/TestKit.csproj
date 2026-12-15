@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 最小的 xUnit 兼容层：在无法访问 NuGet 的构建环境中运行测试。
+       API 与 xunit 保持一致（Fact/Theory/InlineData/Assert），测试代码无需修改即可改用真正的 xunit：
+       dotnet test /p:UseRealXunit=true -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>Xunit</RootNamespace>
+  </PropertyGroup>
+</Project>

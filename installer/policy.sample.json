@@ -1,0 +1,22 @@
+{
+  "locked": [
+    "historyEnabled"
+  ],
+  "values": {
+    "model": "auto",
+    "hotkey": "RightCtrl",
+    "historyEnabled": false,
+    "incrementalRecognition": true,
+    "contextFromCursor": true,
+    "previewEnabled": "auto",
+    "polishEnabled": "auto",
+    "polishModel": "auto",
+    "insertMethod": "clipboard",
+    "insertMethodByProcess": {
+      "example-oa-client.exe": "typing"
+    }
+  },
+  "enterpriseLexiconPath": "\\\\fileserver\\voice\\hotwords.txt",
+  "enterpriseRulesPath": "\\\\fileserver\\voice\\rules.txt",
+  "lexiconSyncMinutes": 10
+}

@@ -1,0 +1,21 @@
+# 模型与原生库的 SHA256（首次下载时记录，之后下载会校验）。格式：sha256  文件名
+393f8a14e2f5fb96746aaab342997a40641001fbd5bf9592a080a8329178ee96  sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25.tar.bz2
+f6b2a72ebcb1ac7a764d4cfccd886e6bcb2a95c4657c2199d0ba95ed4b9ea71a  sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17.tar.bz2
+7305f7905bfcf77fa0b39388a313f3da35c68d971661a65475b56fb2162c8e63  sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2025-09-09.tar.bz2
+5462a1fce42693deae572af1e8c4687124b12aa85fe61ff4d3168bb5280e205f  sherpa-onnx-streaming-paraformer-bilingual-zh-en.tar.bz2
+5a2832047ea1f97dd0dc595b816c230c4bafad65cfc0341fa57517cadc50afd0  sherpa-onnx-streaming-zipformer-zh-int8-2025-06-30.tar.bz2
+f3ad1814fea34c407eab0cc3df6f6b625419ac9a60d8aebd8efe772a8e85ef67  sherpa-onnx-zipformer-ctc-zh-int8-2025-07-03.tar.bz2
+eb43d7ccc2e86b243f6a03b7df361033dda66db9523d1a92bf6aca2b50c9476b  sherpa-onnx-funasr-nano-int8-2025-12-30.tar.bz2
+9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6  silero_vad.onnx
+a644dfe2f7944afec9a356d2557c0452380f20ffcf2f8c704653cfce37558596  sherpa-onnx-v2.0.1-win-x64-shared-MT-Release-no-tts.tar.bz2
+b3b095f619059d54914027ff38f8a0a132ea3bbc5df32a212a9743a8bd1467b2  sherpa-onnx-v2.0.1-linux-x64-shared-no-tts.tar.bz2
+808655544475b6902463826516d6a7095e1c6f5cf10f13407dc73396006a5687  llama-b12921-bin-win-cpu-x64.zip
+b81aca8bbebc6f1f8992e4c528e9251a56074cf8ee3d50f72bc7054b661f82c7  llama-b12921-bin-win-vulkan-x64.zip
+74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db  qwen2.5-0.5b-instruct-q4_k_m.gguf
+6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  qwen2.5-1.5b-instruct-q4_k_m.gguf
+ac2d97712095a558e31573f62f466a3f9d93990898b0ec79d7c974c1780d524a  Qwen3-0.6B-Q4_K_M.gguf
+f36a0433bcf096bd6d6f11b80a3ac8bed110bdca632fe0d731df8d1a84475945  sherpa-onnx-paraformer-zh-2023-09-14/model.int8.onnx
+ee50c65c2de0aaa8cb88eabc161028b201cca6ce3e39e3781b881647c32ee66e  chinese-text-correction-1.5b.Q4_K_M.gguf
+9fa2e1b5719ffef8f1a955292d0683b99143ef79cd9458374ccdbb5a7932b230  qwen2.5-1.5b-asr-correct-q4_k_m.gguf
+e77603ac0c23dac3227dd2d7135b3a585cbee2679048aecfa886657d3ae1b534  gtcrn_simple.onnx
+e6af4d4c444f3dab01d991bb9b7d5af98eb979e329f6c8880a19d5553561ed25  3dspeaker_speech_campplus_sv_zh-cn_16k-common.onnx

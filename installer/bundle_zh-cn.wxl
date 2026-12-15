@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="zh-cn" Language="2052" xmlns="http://schemas.microsoft.com/wix/2006/localization">
+  <String Id="Caption">[WixBundleName] 安装程序</String>
+  <String Id="Title">[WixBundleName]</String>
+  <String Id="Subtitle">纯离线 · 全本地 Windows 语音输入工具</String>
+  <String Id="InstallHeader">欢迎安装 [WixBundleName]</String>
+  <String Id="InstallMessage">全过程在本地电脑完成，不联网、不上传，数据始终安全可控。&#x0A;&#x0A;点击「立即安装」开始安装；若电脑中已有旧版本，将自动覆盖升级并完整保留个人词库与设置。</String>
+  <String Id="InstallVersion">版本 [WixBundleVersion]</String>
+  <String Id="ConfirmCancelMessage">确定要取消安装吗？</String>
+  <String Id="ExecuteUpgradeRelatedBundleMessage">正在升级旧版本</String>
+  <String Id="HelpHeader">命令行参数说明</String>
+  <String Id="HelpText">/install | /uninstall - 安装或卸载程序（默认为安装）。
+/passive | /quiet     - 无人值守进度条模式或完全静默模式。
+/norestart            - 禁止自动重启。
+/log &lt;日志路径&gt;       - 指定安装日志文件。
+
+企业部署可选参数：
+InstallFolder="C:\Program Files\typeoffline"
+POLICYFILE="\\fileserver\voice\policy.json"
+AUTOSTART=1</String>
+  <String Id="HelpCloseButton">关闭(&amp;C)</String>
+  <String Id="InstallLicenseLinkText">[WixBundleName]</String>
+  <String Id="InstallAcceptCheckbox">同意(&amp;A)</String>
+  <String Id="InstallOptionsButton">选项(&amp;O)</String>
+  <String Id="InstallInstallButton">立即安装(&amp;I)</String>
+  <String Id="InstallCloseButton">关闭(&amp;C)</String>
+  <String Id="OptionsHeader">安装选项</String>
+  <String Id="OptionsLocationLabel">安装目录：</String>
+  <String Id="OptionsBrowseButton">浏览(&amp;B)</String>
+  <String Id="OptionsOkButton">确定(&amp;O)</String>
+  <String Id="OptionsCancelButton">取消(&amp;C)</String>
+  <String Id="ProgressHeader">正在安装</String>
+  <String Id="ProgressLabel">当前进度：</String>
+  <String Id="OverallProgressPackageText">正在准备离线安装包...</String>
+  <String Id="ProgressCancelButton">取消(&amp;C)</String>
+  <String Id="ModifyHeader">维护已安装的 [WixBundleName]</String>
+  <String Id="ModifyMessage">当前电脑已安装此版本的 [WixBundleName]。如需卸载，请点击下方「卸载」按钮（卸载时默认保留个人词库与设置）。</String>
+  <String Id="ModifyRepairButton">修复(&amp;R)</String>
+  <String Id="ModifyUninstallButton">卸载(&amp;U)</String>
+  <String Id="ModifyCloseButton">关闭(&amp;C)</String>
+  <String Id="SuccessRepairHeader">修复完成</String>
+  <String Id="SuccessUninstallHeader">卸载完成</String>
+  <String Id="SuccessInstallHeader">安装完成</String>
+  <String Id="SuccessHeader">操作成功</String>
+  <String Id="SuccessMessage">点击「启动」立即开始使用，或点击「关闭」退出安装程序。</String>
+  <String Id="SuccessLaunchButton">启动(&amp;L)</String>
+  <String Id="SuccessRestartText">需要重启电脑后才能完成配置。</String>
+  <String Id="SuccessRestartButton">立即重启(&amp;R)</String>
+  <String Id="SuccessCloseButton">关闭(&amp;C)</String>
+  <String Id="FailureHeader">操作未完成</String>
+  <String Id="FailureInstallHeader">安装失败</String>
+  <String Id="FailureUninstallHeader">卸载失败</String>
+  <String Id="FailureRepairHeader">修复失败</String>
+  <String Id="FailureHyperlinkLogText">安装过程中遇到问题，请查看&lt;a href="#"&gt;安装日志&lt;/a&gt;了解详情后重试。</String>
+  <String Id="FailureRestartText">需要重启电脑以完成回滚。</String>
+  <String Id="FailureRestartButton">立即重启(&amp;R)</String>
+  <String Id="FailureCloseButton">关闭(&amp;C)</String>
+  <String Id="FilesInUseHeader">文件正在被占用</String>
+  <String Id="FilesInUseLabel">以下程序正在使用需要更新的文件：</String>
+  <String Id="FilesInUseCloseRadioButton">关闭这些程序并继续安装(&amp;A)</String>
+  <String Id="FilesInUseDontCloseRadioButton">暂不关闭，稍后重启生效(&amp;D)</String>
+  <String Id="FilesInUseOkButton">确定(&amp;O)</String>
+  <String Id="FilesInUseCancelButton">取消(&amp;C)</String>
+  <String Id="ErrorFailNoActionReboot">系统需要重启后才能继续执行安装。</String>
+</WixLocalization>

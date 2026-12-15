@@ -1,0 +1,16 @@
+<Project>
+  <!-- 测试工程公共设置。默认：使用 TestKit 兼容层，测试工程是一个控制台程序，运行即执行全部测试。
+       在可访问 NuGet 的开发机上：dotnet test /p:UseRealXunit=true 改用 xunit。 -->
+  <PropertyGroup Condition="'$(UseRealXunit)' != 'true'">
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(UseRealXunit)' != 'true'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)TestKit.csproj" />
+    <Compile Include="$(MSBuildThisFileDirectory)RunnerMain.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseRealXunit)' == 'true'">
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+</Project>

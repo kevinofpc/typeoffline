@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>VoiceInput.Text</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Data\pinyin.txt" LogicalName="VoiceInput.Text.pinyin.txt" />
+    <EmbeddedResource Include="Data\common_words.txt" LogicalName="VoiceInput.Text.common_words.txt" />
+    <EmbeddedResource Include="Data\t2s.txt" LogicalName="VoiceInput.Text.t2s.txt" />
+  </ItemGroup>
+</Project>

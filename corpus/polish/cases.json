@@ -1,0 +1,717 @@
+[
+  {
+    "id": "001",
+    "type": "self_correction",
+    "raw": "那个明天下午三点哦不对四点到三楼会议室开会",
+    "expected": "明天下午四点到三楼会议室开会。",
+    "must_contain": [
+      "四点",
+      "三楼会议室"
+    ],
+    "must_not_contain": [
+      "三点",
+      "不对"
+    ],
+    "hotwords": [],
+    "core_numbers": [
+      "4"
+    ]
+  },
+  {
+    "id": "002",
+    "type": "self_correction",
+    "raw": "这份材料发给张三不是发给李四确认一下",
+    "expected": "这份材料发给李四确认一下。",
+    "must_contain": [
+      "李四",
+      "确认"
+    ],
+    "must_not_contain": [
+      "张三",
+      "不是"
+    ],
+    "hotwords": [],
+    "core_numbers": []
+  },
+  {
+    "id": "003",
+    "type": "self_correction",
+    "raw": "周三哦不对周四上午九点去皖北分公司调研数智化工作",
+    "expected": "周四上午九点去皖北分公司调研数智化工作。",
+    "must_contain": [
+      "周四",
+      "皖北分公司",
+      "数智化"
+    ],
+    "must_not_contain": [
+      "周三",
+      "不对"
+    ],
+    "hotwords": [
+      "皖北分公司",
+      "数智化"
+    ],
+    "core_numbers": [
+      "9"
+    ]
+  },
+  {
+    "id": "004",
+    "type": "self_correction",
+    "raw": "请把天枢项目的联调报告发到致远 OA 不是发到蓝凌 KMS 上面",
+    "expected": "请把天枢项目的联调报告发到蓝凌 KMS 上面。",
+    "must_contain": [
+      "天枢项目",
+      "蓝凌 KMS"
+    ],
+    "must_not_contain": [
+      "致远 OA",
+      "致远"
+    ],
+    "hotwords": [
+      "天枢项目",
+      "蓝凌 KMS"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "005",
+    "type": "self_correction",
+    "raw": "本次采购一共二十台电脑说错了是二十五台电脑",
+    "expected": "本次采购一共25台电脑。",
+    "must_contain": [
+      "25",
+      "电脑"
+    ],
+    "must_not_contain": [
+      "二十台",
+      "20台",
+      "说错了"
+    ],
+    "hotwords": [],
+    "core_numbers": [
+      "25"
+    ]
+  },
+  {
+    "id": "006",
+    "type": "self_correction",
+    "raw": "这个项目的预算金额大概是三百万元不对应该是三百五十万元",
+    "expected": "这个项目的预算金额大概是350万元。",
+    "must_contain": [
+      "350万"
+    ],
+    "must_not_contain": [
+      "三百万",
+      "300万",
+      "不对"
+    ],
+    "hotwords": [],
+    "core_numbers": [
+      "3500000"
+    ]
+  },
+  {
+    "id": "007",
+    "type": "self_correction",
+    "raw": "下周一早上八点半改成九点在二楼大会议室集合",
+    "expected": "下周一早上九点在二楼大会议室集合。",
+    "must_contain": [
+      "九点",
+      "二楼大会议室"
+    ],
+    "must_not_contain": [
+      "八点半",
+      "改成"
+    ],
+    "hotwords": [],
+    "core_numbers": [
+      "9"
+    ]
+  },
+  {
+    "id": "008",
+    "type": "self_correction",
+    "raw": "这个审批单请安环部不是请审计法务部先出具意见",
+    "expected": "这个审批单请审计法务部先出具意见。",
+    "must_contain": [
+      "审计法务部",
+      "意见"
+    ],
+    "must_not_contain": [
+      "安环部"
+    ],
+    "hotwords": [
+      "审计法务部"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "009",
+    "type": "self_correction",
+    "raw": "我记得合同是十月十五日重说十一月十五日前要签完",
+    "expected": "我记得合同是11月15日前要签完。",
+    "must_contain": [
+      "11月15日"
+    ],
+    "must_not_contain": [
+      "十月十五",
+      "10月15",
+      "重说"
+    ],
+    "hotwords": [],
+    "core_numbers": [
+      "11",
+      "15"
+    ]
+  },
+  {
+    "id": "010",
+    "type": "self_correction",
+    "raw": "差旅报销单在用友 NC 哦不对在金蝶云星空里重新提交一下",
+    "expected": "差旅报销单在金蝶云星空里重新提交一下。",
+    "must_contain": [
+      "金蝶云星空",
+      "重新提交"
+    ],
+    "must_not_contain": [
+      "用友 NC",
+      "用友",
+      "不对"
+    ],
+    "hotwords": [
+      "金蝶云星空"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "011",
+    "type": "self_correction",
+    "raw": "麻烦通知覃海鸥不是通知缪建国明天一起去参加评审会",
+    "expected": "麻烦通知缪建国明天一起去参加评审会。",
+    "must_contain": [
+      "缪建国",
+      "评审会"
+    ],
+    "must_not_contain": [
+      "覃海鸥"
+    ],
+    "hotwords": [
+      "缪建国"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "012",
+    "type": "self_correction",
+    "raw": "今年两金压降的目标是百分之五改成百分之八",
+    "expected": "今年两金压降的目标是8%。",
+    "must_contain": [
+      "两金压降",
+      "8%"
+    ],
+    "must_not_contain": [
+      "百分之五",
+      "5%",
+      "改成"
+    ],
+    "hotwords": [
+      "两金压降"
+    ],
+    "core_numbers": [
+      "8"
+    ]
+  },
+  {
+    "id": "013",
+    "type": "self_correction",
+    "raw": "青鸾工程的施工单位是二局说错了是三局负责的",
+    "expected": "青鸾工程的施工单位是三局负责的。",
+    "must_contain": [
+      "青鸾工程",
+      "三局"
+    ],
+    "must_not_contain": [
+      "二局",
+      "说错了"
+    ],
+    "hotwords": [
+      "青鸾工程"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "014",
+    "type": "self_correction",
+    "raw": "把花名册发到我微信上不对发到我内网邮箱里吧",
+    "expected": "把花名册发到我内网邮箱里吧。",
+    "must_contain": [
+      "花名册",
+      "内网邮箱"
+    ],
+    "must_not_contain": [
+      "微信",
+      "不对"
+    ],
+    "hotwords": [],
+    "core_numbers": []
+  },
+  {
+    "id": "015",
+    "type": "self_correction",
+    "raw": "会议纪要抄送人资部不是抄送战投部和资产财务部",
+    "expected": "会议纪要抄送战投部和资产财务部。",
+    "must_contain": [
+      "战投部",
+      "资产财务部"
+    ],
+    "must_not_contain": [
+      "人资部"
+    ],
+    "hotwords": [
+      "战投部",
+      "资产财务部"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "016",
+    "type": "question",
+    "raw": "你那边下午三点方便帮我看一下泛微 OA 里的报销单吗",
+    "expected": "你那边下午三点方便帮我看一下泛微 OA 里的报销单吗？",
+    "must_contain": [
+      "泛微 OA",
+      "报销单",
+      "吗"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "泛微 OA"
+    ],
+    "core_numbers": [
+      "3"
+    ]
+  },
+  {
+    "id": "017",
+    "type": "question",
+    "raw": "请问审计法务部的意见今天下班前能出具吗",
+    "expected": "请问审计法务部的意见今天下班前能出具吗？",
+    "must_contain": [
+      "审计法务部",
+      "出具吗"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "审计法务部"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "018",
+    "type": "question",
+    "raw": "嗯那个祁婧人资部要的花名册今天下午五点前能发吗",
+    "expected": "祁婧，人资部要的花名册今天下午五点前能发吗？",
+    "must_contain": [
+      "祁婧",
+      "人资部",
+      "花名册",
+      "吗"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "祁婧",
+      "人资部"
+    ],
+    "core_numbers": [
+      "5"
+    ]
+  },
+  {
+    "id": "019",
+    "type": "question",
+    "raw": "钟灏然那边的用友 NC 报销流程现在卡在哪个节点了呢",
+    "expected": "钟灏然那边的用友 NC 报销流程现在卡在哪个节点了呢？",
+    "must_contain": [
+      "钟灏然",
+      "用友 NC",
+      "节点"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "钟灏然",
+      "用友 NC"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "020",
+    "type": "question",
+    "raw": "就是说这次浪潮 GS 升级需要全员停机多久啊",
+    "expected": "这次浪潮 GS 升级需要全员停机多久？",
+    "must_contain": [
+      "浪潮 GS",
+      "停机多久"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "浪潮 GS"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "021",
+    "type": "question",
+    "raw": "请问一下二〇二六年第三季度两金压降的统计口径有没有变化",
+    "expected": "请问一下2026年第三季度两金压降的统计口径有没有变化？",
+    "must_contain": [
+      "2026",
+      "两金压降",
+      "统计口径"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "两金压降"
+    ],
+    "core_numbers": [
+      "2026"
+    ]
+  },
+  {
+    "id": "022",
+    "type": "question",
+    "raw": "那个明天去皖北分公司调研的车辆安排好了没有",
+    "expected": "明天去皖北分公司调研的车辆安排好了没有？",
+    "must_contain": [
+      "皖北分公司",
+      "车辆"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "皖北分公司"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "023",
+    "type": "question",
+    "raw": "天枢项目这周五联调的时候信息化管理中心派几个人参加",
+    "expected": "天枢项目这周五联调的时候，信息化管理中心派几个人参加？",
+    "must_contain": [
+      "天枢项目",
+      "信息化管理中心"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "天枢项目",
+      "信息化管理中心"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "024",
+    "type": "question",
+    "raw": "请问本次采购预算四十八万五千元是否需要上总经理办公会审议",
+    "expected": "请问本次采购预算48.5万元是否需要上总经理办公会审议？",
+    "must_contain": [
+      "总经理办公会"
+    ],
+    "must_not_contain": [],
+    "hotwords": [],
+    "core_numbers": [
+      "485000"
+    ]
+  },
+  {
+    "id": "025",
+    "type": "question",
+    "raw": "这份青鸾工程的补充协议工会办公室和纪检监察室都审过了吗",
+    "expected": "这份青鸾工程的补充协议，工会办公室和纪检监察室都审过了吗？",
+    "must_contain": [
+      "青鸾工程",
+      "工会办公室",
+      "纪检监察室",
+      "吗"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "青鸾工程",
+      "工会办公室",
+      "纪检监察室"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "026",
+    "type": "verbose",
+    "raw": "就是说我这边觉得呢可能还是得先找一下那个资产财务部核对一下两金压降的数据吧",
+    "expected": "我觉得还是得先找资产财务部核对一下两金压降的数据。",
+    "must_contain": [
+      "资产财务部",
+      "两金压降",
+      "数据"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "资产财务部",
+      "两金压降"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "027",
+    "type": "verbose",
+    "raw": "本次采购预算一共是四十八万五千元请分管领导在十一月二十日前审批",
+    "expected": "本次采购预算一共是48.5万元，请分管领导在11月20日前审批。",
+    "must_contain": [
+      "采购预算",
+      "分管领导",
+      "审批"
+    ],
+    "must_not_contain": [],
+    "hotwords": [],
+    "core_numbers": [
+      "485000",
+      "11",
+      "20"
+    ]
+  },
+  {
+    "id": "028",
+    "type": "verbose",
+    "raw": "嗯那个怎么说呢我觉得这个方案吧整体上来看其实还是可以的然后呢就是细节上再跟采购供应链中心对一下",
+    "expected": "我觉得这个方案整体上还是可以的，细节上再跟采购供应链中心对一下。",
+    "must_contain": [
+      "方案",
+      "采购供应链中心"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "采购供应链中心"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "029",
+    "type": "verbose",
+    "raw": "然后呢我刚才跟那个欧阳靖雯通了个电话就是说关于数智化转型那个汇报材料咱们最好这周四前定稿",
+    "expected": "我刚才跟欧阳靖雯通了个电话，关于数智化转型的汇报材料，咱们最好这周四前定稿。",
+    "must_contain": [
+      "欧阳靖雯",
+      "数智化",
+      "汇报材料",
+      "周四"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "欧阳靖雯",
+      "数智化"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "030",
+    "type": "verbose",
+    "raw": "呃我这边想说的是呢就是关于二〇二六年度预算编制这个事各部门务必在十二月十日前把草案报给资产财务部",
+    "expected": "关于2026年度预算编制，各部门务必在12月10日前把草案报给资产财务部。",
+    "must_contain": [
+      "2026",
+      "12月10日",
+      "资产财务部"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "资产财务部"
+    ],
+    "core_numbers": [
+      "2026",
+      "12",
+      "10"
+    ]
+  },
+  {
+    "id": "031",
+    "type": "verbose",
+    "raw": "那个啥我看了下仝欣怡在泛微 OA 里提的那个出差申请基本上没啥问题吧就是差旅费标准要控制在每人每天四百元以内",
+    "expected": "我看了下仝欣怡在泛微 OA 里提的出差申请，基本没什么问题，差旅费标准要控制在每人每天400元以内。",
+    "must_contain": [
+      "仝欣怡",
+      "泛微 OA",
+      "400元"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "仝欣怡",
+      "泛微 OA"
+    ],
+    "core_numbers": [
+      "400"
+    ]
+  },
+  {
+    "id": "032",
+    "type": "verbose",
+    "raw": "其实吧我觉得呢尉迟峰交到蓝凌 KMS 上面的那份安环部检查报告写得还挺扎实的然后里面提到的十二项隐患都要建台账",
+    "expected": "我觉得尉迟峰交到蓝凌 KMS 上的那份安环部检查报告写得很扎实，里面提到的12项隐患都要建台账。",
+    "must_contain": [
+      "尉迟峰",
+      "蓝凌 KMS",
+      "安环部",
+      "12项"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "尉迟峰",
+      "蓝凌 KMS",
+      "安环部"
+    ],
+    "core_numbers": [
+      "12"
+    ]
+  },
+  {
+    "id": "033",
+    "type": "verbose",
+    "raw": "怎么说呢就是我我我刚才查了一下第三季度的经营数据营业收入同比增长百分之十二点五净利润大概增长了百分之八点三",
+    "expected": "我刚才查了一下第三季度的经营数据，营业收入同比增长12.5%，净利润大概增长了8.3%。",
+    "must_contain": [
+      "12.5%",
+      "8.3%"
+    ],
+    "must_not_contain": [],
+    "hotwords": [],
+    "core_numbers": [
+      "12.5",
+      "8.3"
+    ]
+  },
+  {
+    "id": "034",
+    "type": "verbose",
+    "raw": "那个甄瑜这边呢已经把青鸾工程的预算表发到工会办公室了金额合计是一百二十八万元麻烦大家抓紧时间核对一下吧",
+    "expected": "甄瑜已经把青鸾工程的预算表发到工会办公室了，金额合计128万元，麻烦大家抓紧时间核对一下。",
+    "must_contain": [
+      "甄瑜",
+      "青鸾工程",
+      "工会办公室",
+      "128万"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "甄瑜",
+      "青鸾工程",
+      "工会办公室"
+    ],
+    "core_numbers": [
+      "1280000"
+    ]
+  },
+  {
+    "id": "035",
+    "type": "verbose",
+    "raw": "就是说目前来看呢郗振东负责的天枢项目整体进度还算正常但是接口联调这块儿还需要信息化管理中心再多配合一下",
+    "expected": "目前来看，郗振东负责的天枢项目整体进度还算正常，但接口联调还需要信息化管理中心多配合一下。",
+    "must_contain": [
+      "郗振东",
+      "天枢项目",
+      "信息化管理中心"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "郗振东",
+      "天枢项目",
+      "信息化管理中心"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "036",
+    "type": "verbose",
+    "raw": "嗯好的那我这边就简单说两句啊第一就是各单位要严格执行财经纪律第二呢就是合同在致远 OA 发起会签之后三日内必须流转完",
+    "expected": "我简单说两点：第一，各单位要严格执行财经纪律；第二，合同在致远 OA 发起会签后三日内必须流转完。",
+    "must_contain": [
+      "财经纪律",
+      "致远 OA"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "致远 OA"
+    ],
+    "core_numbers": []
+  },
+  {
+    "id": "037",
+    "type": "verbose",
+    "raw": "然后呢就是关于那个晏子琪下午三点在纪检监察室开的那个会啊参会人员一定要提前十五分钟到场手机调静音",
+    "expected": "关于晏子琪下午三点在纪检监察室召开的会议，参会人员务必提前15分钟到场，手机调至静音。",
+    "must_contain": [
+      "晏子琪",
+      "纪检监察室",
+      "15分钟"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "晏子琪",
+      "纪检监察室"
+    ],
+    "core_numbers": [
+      "3",
+      "15"
+    ]
+  },
+  {
+    "id": "038",
+    "type": "verbose",
+    "raw": "我这边觉得呢金蝶云星空这次版本升级涉及的模块比较多一共是六个大模块建议先在测试环境连续跑七天没问题再切生产",
+    "expected": "我觉得金蝶云星空这次版本升级涉及的模块比较多，一共六个大模块，建议先在测试环境连续跑七天，没问题再切生产。",
+    "must_contain": [
+      "金蝶云星空",
+      "测试环境"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "金蝶云星空"
+    ],
+    "core_numbers": [
+      "6",
+      "7"
+    ]
+  },
+  {
+    "id": "039",
+    "type": "verbose",
+    "raw": "啊对了提醒一下各位啊本次安全生产隐患大排查覆盖所有十六家分公司检查结果必须在本月二十八日前录入系统不得瞒报漏报",
+    "expected": "提醒各位，本次安全生产隐患大排查覆盖所有16家分公司，检查结果必须在本月28日前录入系统，不得瞒报漏报。",
+    "must_contain": [
+      "16家",
+      "28日",
+      "不得"
+    ],
+    "must_not_contain": [],
+    "hotwords": [],
+    "core_numbers": [
+      "16",
+      "28"
+    ]
+  },
+  {
+    "id": "040",
+    "type": "verbose",
+    "raw": "就是说咱们这个项目呢前期调研走访了五家基层单位开了四场座谈会收集到三十八条建议下面由战投部牵头逐条梳理形成整改清单",
+    "expected": "这个项目前期调研走访了五家基层单位，开了四场座谈会，收集到38条建议，下面由战投部牵头逐条梳理，形成整改清单。",
+    "must_contain": [
+      "38条",
+      "战投部",
+      "整改清单"
+    ],
+    "must_not_contain": [],
+    "hotwords": [
+      "战投部"
+    ],
+    "core_numbers": [
+      "5",
+      "4",
+      "38"
+    ]
+  }
+]

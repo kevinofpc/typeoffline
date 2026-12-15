@@ -1,0 +1,48 @@
+{
+  "seed": 20261204,
+  "system_prompt": "你是中文语音输入纠错与轻度整理专家。严格按读音与语境修正同音字、多音字、模糊音和专有名词错误，清理口语废话并执行口误自纠，保留原意、问句、数字与简称，严禁意译改写或复述上文，直接输出结果。",
+  "train_count": 6400,
+  "val_count": 600,
+  "test_100_count": 100,
+  "test_finance_30_count": 30,
+  "train_by_category": {
+    "oral_cleanup": 320,
+    "treasury_enterprise_terms": 704,
+    "zero_edit": 704,
+    "polyphone": 576,
+    "fuzzy_blur": 768,
+    "context_disambig": 576,
+    "homophone": 896,
+    "self_correction": 448,
+    "proper_noun": 576,
+    "finance_banking_terms": 832
+  },
+  "val_by_category": {
+    "proper_noun": 54,
+    "treasury_enterprise_terms": 66,
+    "homophone": 84,
+    "zero_edit": 66,
+    "polyphone": 54,
+    "oral_cleanup": 30,
+    "fuzzy_blur": 72,
+    "finance_banking_terms": 78,
+    "context_disambig": 54,
+    "self_correction": 42
+  },
+  "test_100_by_category": {
+    "homophone_blur": 25,
+    "polyphone": 20,
+    "proper_noun": 20,
+    "context_disambig": 15,
+    "anti_paraphrase": 20
+  },
+  "test_finance_30_by_category": {
+    "banking_term": 15,
+    "treasury_term": 9,
+    "finance_context": 3,
+    "finance_keep": 3
+  },
+  "leakage_vs_existing_benchmarks": 0,
+  "leakage_vs_test_100": 0,
+  "common_chars_indexed": 1857
+}

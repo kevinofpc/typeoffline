@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Win32 封装：快捷键轮询、录音、上屏、剪贴板、光标位置。目标 net8.0（P/Invoke 在 Windows 上运行）。 -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>VoiceInput.Platform</RootNamespace>
+    <NoWarn>$(NoWarn);CA1416;SYSLIB1054</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\VoiceInput.Core\VoiceInput.Core.csproj" />
+    <ProjectReference Include="..\..\third_party\NAudio\NAudio.csproj" />
+  </ItemGroup>
+</Project>

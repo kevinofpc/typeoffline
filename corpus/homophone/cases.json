@@ -1,0 +1,272 @@
+[
+  {
+    "id": "h01",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "请把明天的汇译纪要发我一下",
+    "expected": "请把明天的会议纪要发我一下。",
+    "must_contain": ["会议纪要"],
+    "must_not_contain": ["汇译"]
+  },
+  {
+    "id": "h02",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "这个放案还需要再讨轮一下",
+    "expected": "这个方案还需要再讨论一下。",
+    "must_contain": ["方案", "讨论"],
+    "must_not_contain": ["放案", "讨轮"]
+  },
+  {
+    "id": "h03",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "麻烦按时提交季度报高",
+    "expected": "麻烦按时提交季度报告。",
+    "must_contain": ["报告"],
+    "must_not_contain": ["报高"]
+  },
+  {
+    "id": "h04",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "请把合同扫描件发到我油箱里",
+    "expected": "请把合同扫描件发到我邮箱里。",
+    "must_contain": ["邮箱"],
+    "must_not_contain": ["油箱"]
+  },
+  {
+    "id": "h05",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "系统生级之后登录速度明显变快了",
+    "expected": "系统升级之后登录速度明显变快了。",
+    "must_contain": ["升级"],
+    "must_not_contain": ["生级"]
+  },
+  {
+    "id": "h06",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "这个数具报表的口径还需要合对一下",
+    "expected": "这个数据报表的口径还需要核对一下。",
+    "must_contain": ["数据", "核对"],
+    "must_not_contain": ["数具", "合对"]
+  },
+  {
+    "id": "h07",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "大家主意一下安全生产的合归要求",
+    "expected": "大家注意一下安全生产的合规要求。",
+    "must_contain": ["注意", "合规"],
+    "must_not_contain": ["主意", "合归"]
+  },
+  {
+    "id": "h08",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "项目进杜稍微有点致后需要加快推近",
+    "expected": "项目进度稍微有点滞后，需要加快推进。",
+    "must_contain": ["进度", "滞后", "推进"],
+    "must_not_contain": ["进杜", "致后", "推近"]
+  },
+  {
+    "id": "h09",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "麻烦帮我约一下明天上午的会义室",
+    "expected": "麻烦帮我约一下明天上午的会议室。",
+    "must_contain": ["会议室"],
+    "must_not_contain": ["会义室"]
+  },
+  {
+    "id": "h10",
+    "type": "homophone_blur",
+    "context": "",
+    "raw": "这份补充邪议需要分管领道签字确任",
+    "expected": "这份补充协议需要分管领导签字确认。",
+    "must_contain": ["协议", "领导", "确认"],
+    "must_not_contain": ["邪议", "领道", "确任"]
+  },
+  {
+    "id": "p01",
+    "type": "polyphone",
+    "context": "",
+    "raw": "今天下午去银航办理对公转账业务",
+    "expected": "今天下午去银行办理对公转账业务。",
+    "must_contain": ["银行"],
+    "must_not_contain": ["银航"]
+  },
+  {
+    "id": "p02",
+    "type": "polyphone",
+    "context": "",
+    "raw": "这段山路坡度很陡行奏的时候一定要小心",
+    "expected": "这段山路坡度很陡，行走的时候一定要小心。",
+    "must_contain": ["行走"],
+    "must_not_contain": ["行奏"]
+  },
+  {
+    "id": "p03",
+    "type": "polyphone",
+    "context": "",
+    "raw": "这个方案的预算比例还需要再掉整一下",
+    "expected": "这个方案的预算比例还需要再调整一下。",
+    "must_contain": ["调整"],
+    "must_not_contain": ["掉整"]
+  },
+  {
+    "id": "p04",
+    "type": "polyphone",
+    "context": "",
+    "raw": "这首歌的曲掉非常轻快很适合年会开场",
+    "expected": "这首歌的曲调非常轻快，很适合年会开场。",
+    "must_contain": ["曲调"],
+    "must_not_contain": ["曲掉"]
+  },
+  {
+    "id": "p05",
+    "type": "polyphone",
+    "context": "",
+    "raw": "请把重药的审批材料放到会议桌最上面",
+    "expected": "请把重要的审批材料放到会议桌最上面。",
+    "must_contain": ["重要"],
+    "must_not_contain": ["重药"]
+  },
+  {
+    "id": "p06",
+    "type": "polyphone",
+    "context": "",
+    "raw": "刚才那段话没录清楚麻烦再重信说一遍",
+    "expected": "刚才那段话没录清楚，麻烦再重新说一遍。",
+    "must_contain": ["重新"],
+    "must_not_contain": ["重信"]
+  },
+  {
+    "id": "p07",
+    "type": "polyphone",
+    "context": "",
+    "raw": "新员工报到之后要先去人资部登机备案",
+    "expected": "新员工报到之后要先去人资部登记备案。",
+    "must_contain": ["登记"],
+    "must_not_contain": ["登机"]
+  },
+  {
+    "id": "p08",
+    "type": "polyphone",
+    "context": "",
+    "raw": "请会计师事务所尽快出据年度审记报告",
+    "expected": "请会计师事务所尽快出具年度审计报告。",
+    "must_contain": ["出具", "审计"],
+    "must_not_contain": ["出据", "审记"]
+  },
+  {
+    "id": "n01",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "我们下周三坐高铁去合飞参加长三角产业峰会",
+    "expected": "我们下周三坐高铁去合肥参加长三角产业峰会。",
+    "must_contain": ["合肥"],
+    "must_not_contain": ["合飞"]
+  },
+  {
+    "id": "n02",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "这批服务器已经从生圳发往上海数据中心了",
+    "expected": "这批服务器已经从深圳发往上海数据中心了。",
+    "must_contain": ["深圳"],
+    "must_not_contain": ["生圳"]
+  },
+  {
+    "id": "n03",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "模型推理开启量化和键值换存可以大幅降低内村占用",
+    "expected": "模型推理开启量化和键值缓存，可以大幅降低内存占用。",
+    "must_contain": ["缓存", "内存"],
+    "must_not_contain": ["换存", "内村"]
+  },
+  {
+    "id": "n04",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "请财务部核对一下增值税专票的抵口额度和税率",
+    "expected": "请财务部核对一下增值税专票的抵扣额度和税率。",
+    "must_contain": ["抵扣"],
+    "must_not_contain": ["抵口"]
+  },
+  {
+    "id": "n05",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "这次招标采用公开邀标还是竞争性谈盘的方式",
+    "expected": "这次招标采用公开邀标还是竞争性谈判的方式？",
+    "must_contain": ["谈判"],
+    "must_not_contain": ["谈盘"]
+  },
+  {
+    "id": "n06",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "请在网关层配置好访问控制列表和防火强策略",
+    "expected": "请在网关层配置好访问控制列表和防火墙策略。",
+    "must_contain": ["防火墙"],
+    "must_not_contain": ["防火强"]
+  },
+  {
+    "id": "n07",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "今年要重点推进国企改革深化提升行栋",
+    "expected": "今年要重点推进国企改革深化提升行动。",
+    "must_contain": ["行动"],
+    "must_not_contain": ["行栋"]
+  },
+  {
+    "id": "n08",
+    "type": "proper_noun",
+    "context": "",
+    "raw": "请运维团队把数据库主从复制的延迟降到一百毫秒以内",
+    "expected": "请运维团队把数据库主从复制的延迟降到100毫秒以内。",
+    "must_contain": ["主从复制", "100"],
+    "must_not_contain": []
+  },
+  {
+    "id": "c01",
+    "type": "context_disambig",
+    "context": "关于安徽省皖北地区调研行程安排，本次拟前往",
+    "raw": "下周二上午先到棒埠再去淮南考察园区",
+    "expected": "下周二上午先到蚌埠，再去淮南考察园区。",
+    "must_contain": ["蚌埠", "淮南"],
+    "must_not_contain": ["棒埠"]
+  },
+  {
+    "id": "c02",
+    "type": "context_disambig",
+    "context": "本次采购采用华为鲲鹏服务器集群，操作系统选用",
+    "raw": "底层建议统一部署麒麟系统并做好容灾备分",
+    "expected": "底层建议统一部署麒麟系统并做好容灾备份。",
+    "must_contain": ["麒麟", "备份"],
+    "must_not_contain": ["备分"]
+  },
+  {
+    "id": "c03",
+    "type": "context_disambig",
+    "context": "关于应收账款与存货（两金）治理专题汇报：",
+    "raw": "第三季度重点抓好亮金压降和现金流管控",
+    "expected": "第三季度重点抓好两金压降和现金流管控。",
+    "must_contain": ["两金压降"],
+    "must_not_contain": ["亮金"]
+  },
+  {
+    "id": "c04",
+    "type": "context_disambig",
+    "context": "请各单位严格落实网络信息安全等级保护要求，",
+    "raw": "年底前必须完成等保三级册评和漏洞整改",
+    "expected": "年底前必须完成等保三级测评和漏洞整改。",
+    "must_contain": ["等保三级测评"],
+    "must_not_contain": ["册评"]
+  }
+]

@@ -1,0 +1,11 @@
+<Project>
+  <!-- sherpa-onnx 原生库（由 scripts/download-deps.* 下载到 native/<rid>/）。只在可执行工程里导入，按该工程的 RuntimeIdentifier 选择。 -->
+  <PropertyGroup>
+    <OviNativeRid Condition="'$(RuntimeIdentifier)' != ''">$(RuntimeIdentifier)</OviNativeRid>
+    <OviNativeRid Condition="'$(OviNativeRid)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">win-x64</OviNativeRid>
+    <OviNativeRid Condition="'$(OviNativeRid)' == ''">linux-x64</OviNativeRid>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)..\native\$(OviNativeRid)\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" Link="%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

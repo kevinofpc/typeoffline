@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RootNamespace>VoiceInput.Core</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\VoiceInput.Text\VoiceInput.Text.csproj" />
+    <ProjectReference Include="..\..\third_party\SherpaOnnx\SherpaOnnx.csproj" />
+    <InternalsVisibleTo Include="VoiceInput.Core.Tests" />
+  </ItemGroup>
+</Project>

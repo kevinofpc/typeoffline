@@ -1,0 +1,18 @@
+bin/
+obj/
+models/*
+!models/README.md
+native/
+corpus/*.wav
+corpus/**/*.wav
+artifacts/
+dist/
+promo/
+/typeoffline/
+__pycache__/
+*.pyc
+training/typeoffline_colab_bundle.zip
+*.user
+.vs/
+.tools/
+* - 副本.*
