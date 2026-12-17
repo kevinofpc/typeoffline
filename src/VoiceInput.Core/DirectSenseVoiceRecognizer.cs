@@ -33,8 +33,8 @@ public sealed unsafe class DirectSenseVoiceRecognizer : IRecognizer
     private static readonly byte[] OutputNameLogits = Encoding.UTF8.GetBytes("logits\0");
 
     private readonly object _gate = new();
-    private readonly IntPtr _session;
-    private readonly IntPtr _memInfo;
+    private readonly SafeOrtSessionHandle _session;
+    private readonly SafeOrtMemoryInfoHandle _memInfo;
     private readonly string[] _tokens;
     private readonly float[] _negMean;
     private readonly float[] _invStd;
@@ -70,7 +70,7 @@ public sealed unsafe class DirectSenseVoiceRecognizer : IRecognizer
         IntPtr opts = OnnxRuntimeNative.CreateSessionOptions(NumThreads);
         try
         {
-            _session = OnnxRuntimeNative.CreateSession(modelPath, opts);
+            _session = new SafeOrtSessionHandle(OnnxRuntimeNative.CreateSession(modelPath, opts));
         }
         finally
         {
@@ -79,17 +79,18 @@ public sealed unsafe class DirectSenseVoiceRecognizer : IRecognizer
 
         try
         {
-            _memInfo = OnnxRuntimeNative.CreateCpuMemoryInfo();
-            _lfrM = ParseMetaInt(_session, "lfr_window_size", 7);
-            _lfrN = ParseMetaInt(_session, "lfr_window_shift", 6);
-            _normalizeSamples = ParseMetaInt(_session, "normalize_samples", 0) != 0;
-            _vocabSize = ParseMetaInt(_session, "vocab_size", _tokens.Length);
+            _memInfo = new SafeOrtMemoryInfoHandle(OnnxRuntimeNative.CreateCpuMemoryInfo());
+            IntPtr sessPtr = _session.RawHandle;
+            _lfrM = ParseMetaInt(sessPtr, "lfr_window_size", 7);
+            _lfrN = ParseMetaInt(sessPtr, "lfr_window_shift", 6);
+            _normalizeSamples = ParseMetaInt(sessPtr, "normalize_samples", 0) != 0;
+            _vocabSize = ParseMetaInt(sessPtr, "vocab_size", _tokens.Length);
             _langId = Language == "auto"
-                ? ParseMetaInt(_session, "lang_auto", 0)
-                : ParseMetaInt(_session, "lang_zh", 3);
-            _withItnId = ParseMetaInt(_session, "with_itn", 14);
-            _negMean = ParseMetaFloatArray(_session, "neg_mean", NumMels * _lfrM);
-            _invStd = ParseMetaFloatArray(_session, "inv_stddev", NumMels * _lfrM);
+                ? ParseMetaInt(sessPtr, "lang_auto", 0)
+                : ParseMetaInt(sessPtr, "lang_zh", 3);
+            _withItnId = ParseMetaInt(sessPtr, "with_itn", 14);
+            _negMean = ParseMetaFloatArray(sessPtr, "neg_mean", NumMels * _lfrM);
+            _invStd = ParseMetaFloatArray(sessPtr, "inv_stddev", NumMels * _lfrM);
         }
         catch
         {
@@ -139,16 +140,18 @@ public sealed unsafe class DirectSenseVoiceRecognizer : IRecognizer
             {
                 try
                 {
-                    tX = OnnxRuntimeNative.CreateTensorWithData(_memInfo, pX, (nuint)(lfr.Length * sizeof(float)), xShape, 3, OnnxRuntimeNative.ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT);
-                    tXLen = OnnxRuntimeNative.CreateTensorWithData(_memInfo, pXLen, sizeof(int), s1Shape, 1, OnnxRuntimeNative.ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32);
-                    tLang = OnnxRuntimeNative.CreateTensorWithData(_memInfo, pLang, sizeof(int), s1Shape, 1, OnnxRuntimeNative.ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32);
-                    tTn = OnnxRuntimeNative.CreateTensorWithData(_memInfo, pTn, sizeof(int), s1Shape, 1, OnnxRuntimeNative.ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32);
+                    IntPtr memPtr = _memInfo.RawHandle;
+                    IntPtr sessPtr = _session.RawHandle;
+                    tX = OnnxRuntimeNative.CreateTensorWithData(memPtr, pX, (nuint)(lfr.Length * sizeof(float)), xShape, 3, OnnxRuntimeNative.ONNX_TENSOR_ELEMENT_DATA_TYPE_FLOAT);
+                    tXLen = OnnxRuntimeNative.CreateTensorWithData(memPtr, pXLen, sizeof(int), s1Shape, 1, OnnxRuntimeNative.ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32);
+                    tLang = OnnxRuntimeNative.CreateTensorWithData(memPtr, pLang, sizeof(int), s1Shape, 1, OnnxRuntimeNative.ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32);
+                    tTn = OnnxRuntimeNative.CreateTensorWithData(memPtr, pTn, sizeof(int), s1Shape, 1, OnnxRuntimeNative.ONNX_TENSOR_ELEMENT_DATA_TYPE_INT32);
 
                     var inNames = stackalloc byte*[4] { pIn0, pIn1, pIn2, pIn3 };
                     var inVals = stackalloc IntPtr[4] { tX, tXLen, tLang, tTn };
                     var outNames = stackalloc byte*[1] { pOut0 };
 
-                    tOut = OnnxRuntimeNative.Run(_session, inNames, inVals, 4, outNames, 1);
+                    tOut = OnnxRuntimeNative.Run(sessPtr, inNames, inVals, 4, outNames, 1);
                     var shape = OnnxRuntimeNative.GetTensorShape(tOut);
                     if (shape.Length < 3 || shape[1] <= 4) return new("");
 
@@ -529,8 +532,8 @@ public sealed unsafe class DirectSenseVoiceRecognizer : IRecognizer
         {
             if (_disposed) return;
             _disposed = true;
-            OnnxRuntimeNative.ReleaseMemoryInfo(_memInfo);
-            OnnxRuntimeNative.ReleaseSession(_session);
+            _memInfo?.Dispose();
+            _session?.Dispose();
         }
         GC.SuppressFinalize(this);
     }

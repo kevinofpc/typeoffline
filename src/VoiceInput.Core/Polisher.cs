@@ -119,10 +119,10 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
     };
 
     private readonly object _gate = new();
-    private IntPtr _model;
+    private SafeLlamaModelHandle? _model;
     private IntPtr _vocab;
-    private IntPtr _ctx;
-    private IntPtr _batch;
+    private SafeLlamaContextHandle? _ctx;
+    private SafeLlamaBatchExtHandle? _batch;
     private int _vocabSize;
     private int _prefixLen;
     private bool _disableThinking;
@@ -235,10 +235,11 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
         mparams.NGpuLayers = useGpu ? (gpuLayersOverride ?? 99) : 0;
         mparams.LoadMode = LlamaNative.LLAMA_LOAD_MODE_MMAP;
 
-        _model = LlamaNative.llama_model_load_from_file(path, mparams);
-        if (_model == IntPtr.Zero) throw new InvalidOperationException($"无法加载 GGUF 润色模型: {path}");
+        IntPtr rawModel = LlamaNative.llama_model_load_from_file(path, mparams);
+        if (rawModel == IntPtr.Zero) throw new InvalidOperationException($"无法加载 GGUF 润色模型: {path}");
+        _model = new SafeLlamaModelHandle(rawModel);
 
-        _vocab = LlamaNative.llama_model_get_vocab(_model);
+        _vocab = LlamaNative.llama_model_get_vocab(_model.RawHandle);
         _vocabSize = LlamaNative.llama_vocab_n_tokens(_vocab);
 
         var cparams = LlamaNative.llama_context_default_params();
@@ -253,14 +254,16 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
         cparams.OpOffload = useGpu ? (byte)1 : (byte)0;
         cparams.NoPerf = 1;
 
-        _ctx = LlamaNative.llama_init_from_model(_model, cparams);
-        if (_ctx == IntPtr.Zero) throw new InvalidOperationException("创建 llama_context 失败");
+        IntPtr rawCtx = LlamaNative.llama_init_from_model(_model.RawHandle, cparams);
+        if (rawCtx == IntPtr.Zero) throw new InvalidOperationException("创建 llama_context 失败");
+        _ctx = new SafeLlamaContextHandle(rawCtx);
 
-        _batch = LlamaNative.llama_batch_ext_init(_ctx);
-        if (_batch == IntPtr.Zero) throw new InvalidOperationException("创建 llama_batch_ext 失败");
+        IntPtr rawBatch = LlamaNative.llama_batch_ext_init(_ctx.RawHandle);
+        if (rawBatch == IntPtr.Zero) throw new InvalidOperationException("创建 llama_batch_ext 失败");
+        _batch = new SafeLlamaBatchExtHandle(rawBatch);
 
         _abortDelegate = OnAbortCheck;
-        LlamaNative.llama_set_abort_callback(_ctx, Marshal.GetFunctionPointerForDelegate(_abortDelegate), IntPtr.Zero);
+        LlamaNative.llama_set_abort_callback(_ctx.RawHandle, Marshal.GetFunctionPointerForDelegate(_abortDelegate), IntPtr.Zero);
 
         _disableThinking = Model.DisableThinking || DetectQwen3Thinking(Model.FileName);
         _profile = Model.PromptProfile != PolishPromptProfile.GeneralInstruct
@@ -335,7 +338,7 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
             try
             {
                 // 1. 清空用户区与输出区 KV Cache，完整复用 [0, _prefixLen) 的 System Prompt KV Cache（FR-46）
-                var mem = LlamaNative.llama_get_memory(_ctx);
+                var mem = LlamaNative.llama_get_memory(_ctx!.RawHandle);
                 LlamaNative.llama_memory_seq_rm(mem, 0, _prefixLen, -1);
 
                 // 2. 分词用户原稿（可选带光标前文语境），并组装 [ctxPrefixTokens + rawTokens + assistantHeaderTokens]
@@ -477,20 +480,22 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
                         // 一次前向评估 [nextTok, draft[0], ..., draft[k-1]] 并验证每个位置的贪心预测（数学上 100% 无损）
                         draftProposed += draft.Length;
                         int batchLen = 1 + draft.Length;
-                        LlamaNative.llama_batch_ext_clear(_batch);
+                        IntPtr batchPtr = _batch!.RawHandle;
+                        IntPtr ctxPtr = _ctx!.RawHandle;
+                        LlamaNative.llama_batch_ext_clear(batchPtr);
                         int p0 = curPos;
-                        int i0 = LlamaNative.llama_batch_ext_add_token(_batch, 0, nextTok);
-                        LlamaNative.llama_batch_ext_set_pos(_batch, i0, &p0);
-                        LlamaNative.llama_batch_ext_set_output_logits(_batch, i0, true);
+                        int i0 = LlamaNative.llama_batch_ext_add_token(batchPtr, 0, nextTok);
+                        LlamaNative.llama_batch_ext_set_pos(batchPtr, i0, &p0);
+                        LlamaNative.llama_batch_ext_set_output_logits(batchPtr, i0, true);
                         for (int k = 0; k < draft.Length; k++)
                         {
                             int pk = curPos + 1 + k;
-                            int ik = LlamaNative.llama_batch_ext_add_token(_batch, 0, draft[k]);
-                            LlamaNative.llama_batch_ext_set_pos(_batch, ik, &pk);
-                            LlamaNative.llama_batch_ext_set_output_logits(_batch, ik, true);
+                            int ik = LlamaNative.llama_batch_ext_add_token(batchPtr, 0, draft[k]);
+                            LlamaNative.llama_batch_ext_set_pos(batchPtr, ik, &pk);
+                            LlamaNative.llama_batch_ext_set_output_logits(batchPtr, ik, true);
                         }
 
-                        int stepRc = LlamaNative.llama_process(_ctx, LlamaNative.LLAMA_PROCESS_TYPE_DECODE, _batch);
+                        int stepRc = LlamaNative.llama_process(ctxPtr, LlamaNative.LLAMA_PROCESS_TYPE_DECODE, batchPtr);
                         forwardPasses++;
                         if (stepRc == 2 || timeoutCts.IsCancellationRequested)
                             return MakeTimeout(swTotal, prefillMs, swDecode.Elapsed.TotalMilliseconds, rawTokens.Length, generated.Count, forwardPasses);
@@ -661,20 +666,22 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
 
     private int EvalTokens(int[] tokens, int startPos, bool allLogits)
     {
+        IntPtr batchPtr = _batch!.RawHandle;
+        IntPtr ctxPtr = _ctx!.RawHandle;
         int offset = 0;
         while (offset < tokens.Length)
         {
             int chunk = Math.Min((int)BatchSize, tokens.Length - offset);
-            LlamaNative.llama_batch_ext_clear(_batch);
+            LlamaNative.llama_batch_ext_clear(batchPtr);
             for (int i = 0; i < chunk; i++)
             {
                 int pos = startPos + offset + i;
-                int idx = LlamaNative.llama_batch_ext_add_token(_batch, 0, tokens[offset + i]);
-                LlamaNative.llama_batch_ext_set_pos(_batch, idx, &pos);
+                int idx = LlamaNative.llama_batch_ext_add_token(batchPtr, 0, tokens[offset + i]);
+                LlamaNative.llama_batch_ext_set_pos(batchPtr, idx, &pos);
                 bool needLogit = allLogits || (offset + i == tokens.Length - 1);
-                if (needLogit) LlamaNative.llama_batch_ext_set_output_logits(_batch, idx, true);
+                if (needLogit) LlamaNative.llama_batch_ext_set_output_logits(batchPtr, idx, true);
             }
-            int rc = LlamaNative.llama_process(_ctx, LlamaNative.LLAMA_PROCESS_TYPE_DECODE, _batch);
+            int rc = LlamaNative.llama_process(ctxPtr, LlamaNative.LLAMA_PROCESS_TYPE_DECODE, batchPtr);
             if (rc != 0) return rc;
             offset += chunk;
         }
@@ -683,16 +690,18 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
 
     private int EvalSingleToken(int token, int pos)
     {
-        LlamaNative.llama_batch_ext_clear(_batch);
-        int idx = LlamaNative.llama_batch_ext_add_token(_batch, 0, token);
-        LlamaNative.llama_batch_ext_set_pos(_batch, idx, &pos);
-        LlamaNative.llama_batch_ext_set_output_logits(_batch, idx, true);
-        return LlamaNative.llama_process(_ctx, LlamaNative.LLAMA_PROCESS_TYPE_DECODE, _batch);
+        IntPtr batchPtr = _batch!.RawHandle;
+        IntPtr ctxPtr = _ctx!.RawHandle;
+        LlamaNative.llama_batch_ext_clear(batchPtr);
+        int idx = LlamaNative.llama_batch_ext_add_token(batchPtr, 0, token);
+        LlamaNative.llama_batch_ext_set_pos(batchPtr, idx, &pos);
+        LlamaNative.llama_batch_ext_set_output_logits(batchPtr, idx, true);
+        return LlamaNative.llama_process(ctxPtr, LlamaNative.LLAMA_PROCESS_TYPE_DECODE, batchPtr);
     }
 
     private int ArgMaxLogits(int idx)
     {
-        float* logits = LlamaNative.llama_get_logits_ith(_ctx, idx);
+        float* logits = LlamaNative.llama_get_logits_ith(_ctx!.RawHandle, idx);
         if (logits == null) throw new InvalidOperationException($"无法读取 logits[{idx}]");
         return ArgMaxSpan(new ReadOnlySpan<float>(logits, _vocabSize));
     }
@@ -818,9 +827,13 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
 
     private void CleanupHandles()
     {
-        if (_batch != IntPtr.Zero) { LlamaNative.llama_batch_ext_free(_batch); _batch = IntPtr.Zero; }
-        if (_ctx != IntPtr.Zero) { LlamaNative.llama_free(_ctx); _ctx = IntPtr.Zero; }
-        if (_model != IntPtr.Zero) { LlamaNative.llama_model_free(_model); _model = IntPtr.Zero; }
+        // 严格按依赖逆序释放：batch -> ctx -> model
+        _batch?.Dispose();
+        _batch = null;
+        _ctx?.Dispose();
+        _ctx = null;
+        _model?.Dispose();
+        _model = null;
         _vocab = IntPtr.Zero;
     }
 

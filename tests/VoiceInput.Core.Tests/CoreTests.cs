@@ -3901,6 +3901,36 @@ public class P0P1EngineeringGuardTests
         Assert.Contains("historyEnabld", warns[0]);
         Assert.Contains("gpuAcceleraton", warns[1]);
     }
+
+    private sealed class DummyNativeHandle : NativeSafeHandle
+    {
+        public int ReleaseCalls;
+        public DummyNativeHandle(IntPtr h) : base(h) { }
+        protected override bool ReleaseHandle()
+        {
+            Interlocked.Increment(ref ReleaseCalls);
+            return true;
+        }
+    }
+
+    [Fact] // P2-8 原生安全句柄：有效句柄恰好释放一次、幂等防双重释放、释放后访问 RawHandle 抛 ObjectDisposedException、零句柄不误释放
+    public void NativeSafeHandle_DeterministicSingleRelease_DoubleDisposeSafe_AndInvalidGuard()
+    {
+        var valid = new DummyNativeHandle(new IntPtr(0x1234));
+        Assert.False(valid.IsInvalid);
+        Assert.Equal(new IntPtr(0x1234), valid.RawHandle);
+        valid.Dispose();
+        valid.Dispose();
+        Assert.Equal(1, valid.ReleaseCalls);
+        Assert.True(valid.IsClosed);
+        Assert.Throws<ObjectDisposedException>(() => _ = valid.RawHandle);
+
+        var zero = new DummyNativeHandle(IntPtr.Zero);
+        Assert.True(zero.IsInvalid);
+        Assert.Throws<InvalidOperationException>(() => _ = zero.RawHandle);
+        zero.Dispose();
+        Assert.Equal(0, zero.ReleaseCalls);
+    }
 }
 
 
