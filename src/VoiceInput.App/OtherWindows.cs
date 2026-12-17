@@ -192,7 +192,7 @@ public sealed class AboutWindow : Window
 }
 
 /// <summary>FR-32 / P1-1 现代卡片式首次启动向导：麦克风波形检测 → 本机性能自检 → 快捷键上手。</summary>
-public sealed class WizardWindow : Window
+public sealed class WizardWindow : Window, IDisposable
 {
     private readonly AppController _c;
     private int _step;
@@ -385,8 +385,14 @@ public sealed class WizardWindow : Window
         var m = _testMic;
         _testMic = null;
         if (m == null) return;
-        Task.Run(() => { try { m.Cancel(); m.Dispose(); } catch { } });
+        Task.Run(() =>
+        {
+            try { m.Cancel(); m.Dispose(); }
+            catch (Exception ex) { Log.Debug($"向导停止麦克风异常: {ex.GetType().Name}"); }
+        });
     }
+
+    public void Dispose() => StopMic();
 
     private void Next()
     {

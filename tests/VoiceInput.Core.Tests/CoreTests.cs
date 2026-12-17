@@ -98,6 +98,7 @@ public sealed class FakeRecognizer : IRecognizer
 public class RecognizerSmokeTests
 {
     // 9.1 识别冒烟：用模型自带的 test_wavs 跑每个已实现的识别器，输出非空且与参考文本字错率 < 15%
+    [Trait("Category", "SlowModel")]
     [Theory]
     [InlineData("qwen3-asr-0.6b")]
     [InlineData("sensevoice-small")]
@@ -129,6 +130,7 @@ public class RecognizerSmokeTests
         Assert.True(Qwen3AsrRecognizer.FormatHotwords(many).Length <= Qwen3AsrRecognizer.MaxHotwordsChars);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-22 Qwen3 传入热词后能认对（模型热词 + 拼音替换）
     public void FR22_Qwen3_HotwordsAccepted()
     {
@@ -145,6 +147,7 @@ public class PipelineTests
 {
     private static TextPostProcessor Post() => new(Lexicon.Empty, new PostProcessOptions());
 
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-07 纯静音输入不触发识别
     public void FR07_SilenceDoesNotCallRecognizer()
     {
@@ -161,6 +164,7 @@ public class PipelineTests
         Assert.Equal(0, fake.Calls);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-10 长音频分段：每段 ≤ 20 秒，60 秒以上的连续口述不丢结尾
     public void FR10_LongAudio_ChunksAtMost20s()
     {
@@ -183,6 +187,7 @@ public class PipelineTests
         Assert.Contains("段" + fake.Calls, r.FinalText);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-10 真实模型：60 秒连续口述不丢结尾
     public void FR10_LongAudio_RealModel_KeepsEnding()
     {
@@ -213,6 +218,7 @@ public class PipelineTests
         Assert.Equal("OK Google", RecognitionPipeline.JoinSegments(new[] { "OK", "Google" }));
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-22 支持热词的模型收到合并后的热词（企业在前）
     public void FR22_PipelinePassesHotwords()
     {
@@ -789,6 +795,7 @@ public class LogTests
         Assert.Equal(DateTime.Now.ToString("yyyy-MM-dd"), files[^1]);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-42 / 硬约束 4：管线写的日志不含识别内容
     public void FR42_PipelineLogsNoContent()
     {
@@ -906,6 +913,7 @@ public class NoNetworkTests
 
 public class VadTests
 {
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-07 VAD 裁掉首尾静音
     public void FR07_TrimsLeadingTrailingSilence()
     {
@@ -919,6 +927,7 @@ public class VadTests
         Assert.True(spans[^1].End < audio.Length - 16000 * 1.3, "结尾静音没有裁掉");
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-10 MakeChunks 保证每段 ≤ 20 秒
     public void FR10_MakeChunks()
     {
@@ -931,6 +940,7 @@ public class VadTests
         Assert.Equal(spans[^1].End, chunks[^1].End);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-10 超长连续语音在停顿处切开，而不是在 20 秒处硬切；段首尾相接、不重叠、不丢音频
     public void FR10_LongSpan_CutsAtQuietPoint()
     {
@@ -1092,6 +1102,7 @@ public class VadTests
         return -1;
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // 边说边识别：每段音频恰好识别一次（不重叠、不遗漏），说话时已识别多段，覆盖的语音与整段识别相当
     public void Incremental_NoOverlapNoLoss()
     {
@@ -1133,6 +1144,7 @@ public class VadTests
         Assert.True(slices.All(sl => sl.Length <= 20 * 16000), "存在超过 20 秒的段");
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // 收到的音频与完整录音对不上时（例如缓冲区被换成了别的录音），退回整段识别
     public void Incremental_FallbackOnMismatch()
     {
@@ -1153,6 +1165,7 @@ public class VadTests
         Assert.Equal(0, r.ChunksWhileSpeaking);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // 取消后后台线程很快结束，不阻塞
     public void Incremental_CancelIsQuick()
     {
@@ -1168,6 +1181,7 @@ public class VadTests
         Assert.True(sw.ElapsedMilliseconds < 1000, $"{sw.ElapsedMilliseconds}ms");
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // 真实模型：边说边识别与整段识别的准确率相当
     public void Incremental_RealModel_SameAccuracy()
     {
@@ -1252,6 +1266,7 @@ public class VadTests
         Assert.False(PolishModelCatalog.Qwen25_05B.IsLargeModel);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // 管线把光标前文字交给识别器；默认不把本次已识别文字当上下文
     public void Context_PassedToRecognizer()
     {
@@ -1268,6 +1283,7 @@ public class VadTests
         Assert.True(fake2.Contexts.All(c => c == ""));
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // 真实模型：上文提到过的名字，关掉热词也能认对
     public void Context_RealModel_HelpsNames()
     {
@@ -1325,6 +1341,7 @@ public class PolishCoreTests
         Assert.True(mp.LoadMode != 999);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-46 短句分流：≤ 12 字且无自纠信号/密集口头禅时跳过本地 LLM（0 调用、不触发整理中状态）
     public void FR46_Pipeline_ShortTextSkipsPolisher()
     {
@@ -1345,6 +1362,7 @@ public class PolishCoreTests
         Assert.Equal(r.FinalText, r.RuleDraftText);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-46 / FR-49 / FR-51 热词与规则后置保护 + 保留纯规则原稿
     public void FR46_FR49_FR51_Pipeline_PolishPostOrderAndRawDraft()
     {
@@ -1382,6 +1400,7 @@ public class PolishCoreTests
         Assert.Contains("泛微 OA", r.RuleDraftText);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-48 / FR-42 护栏拦截与超时熔断无感回退规则版，且日志严禁包含识别内容
     public void FR48_FR42_Pipeline_GuardrailAndTimeoutFallbackNoTextInLogs()
     {
@@ -1426,6 +1445,7 @@ public class PolishCoreTests
         Assert.DoesNotContain("审计法务部", logs);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-47 长段口述流水线并行：>20s 且出现 ≥500ms 句间停顿时后台预润色，松开后不丢字、不乱序
     public void FR47_Incremental_LongAudioPrePolishInOrder()
     {
@@ -1565,6 +1585,7 @@ public class PolishCoreTests
         Assert.False(d5.PreviewDowngraded);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-45 / FR-46 / FR-48 真实 GGUF 冒烟：Lookup 加速、禁用思考模式、超时中止回调生效
     public void FR45_FR46_FR48_RealPolisher_LookupAndTimeout()
     {
@@ -1593,6 +1614,7 @@ public class PolishCoreTests
         Assert.True(to.TimedOut || sw.ElapsedMilliseconds < 2000, $"timeout={to.TimedOut} elapsed={sw.ElapsedMilliseconds}ms");
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // R-03 / R-04 / R-05 真实 1.5B SFT 端到端管线：前置词库容错 + 本机自学习 + 护栏保真
     public void R03_R04_R05_RealPipeline_TreasuryAndLearnedTermsEndToEnd()
     {
@@ -1643,6 +1665,7 @@ public class PolishCoreTests
         }
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // FR-44 / FR-49 / FR-51 真实首选模型（Qwen2.5-0.5B）端到端管线冒烟 + 超长段切块校验
     public void FR44_FR49_RealPipeline_Qwen25EndToEnd()
     {
@@ -1754,6 +1777,7 @@ public class V160Tier1CoreTests
             Assert.Null(AppConfig.NormalizeProcessName(bad));
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // v1.6.0 T1-1/T1-2 标点策略与 ITN 在 1.5B 智能文字整理之后统一生效（FR-49 一致性）
     public void T1_1_PipelineIntegration_PunctuationAndItnApplyAfterPolish()
     {
@@ -1785,6 +1809,7 @@ public class V160Tier1CoreTests
 
 public class V170PriorityACoreTests
 {
+    [Trait("Category", "SlowModel")]
     [Fact] // v1.7.0 G-01 >20s 后台预润色跨段拼接：SpaceInstead 不补逗号、NoTrailing 不丢中间句号、AutoParagraph 跨段正常分段、问句不被误杀
     public void G01_MultiSegmentPrePolish_CrossSegmentFormattingAndQuestionSafety()
     {
@@ -1849,6 +1874,7 @@ public class V170PriorityACoreTests
         }
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // v1.7.0 G-01 管线端到端验证：1.5B 热词微偏被精准锚定回写，不再整句回退丢弃去废话成果
     public void G01_Pipeline_HotwordAlteredRescuedWithoutDroppingFillerCleanup()
     {
@@ -1871,6 +1897,7 @@ public class V170PriorityACoreTests
         Assert.Equal("请把司库国资监管平台的资金数据发我一下。", r.FinalText);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // v1.7.0 G-02 增量定稿实时预览回调 + 零钩子原稿快捷键组合校验
     public void G02_IncrementalLivePreview_AndRawDraftHotkeyCombos()
     {
@@ -1916,6 +1943,7 @@ public class V170PriorityACoreTests
         Assert.Contains("第1段识别文本", previews[0]);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // v1.7.0 G-03 音频前级预处理（高通去直流/50Hz、低音量软 AGC、纯静音/平稳底噪免疫、NaN/削波防御）
     public void G03_AudioPreprocessor_HpfQuietMicBoostSilenceImmunityAndNaNSafety()
     {
@@ -2092,6 +2120,7 @@ public class V180UiAndHistoryTests
 
 public class V190ComplexSceneAndUxTests
 {
+    [Trait("Category", "SlowModel")]
     [Fact] // v1.9.0 峰值安全防削波 + 嘈杂环境 STFT 抑噪不放大底噪 + 轻声/嘈杂真实 SenseVoice 端到端识别稳定度
     public void V190_ComplexAudio_NoisyAndQuietSpeechStabilityEndToEnd()
     {
@@ -2286,6 +2315,7 @@ public class V200SemanticCoreAndRealModelTests
         Assert.Equal("这个公式错了。", RecognitionPipeline.StripEchoedContext(longCtx + "这个公式错了。", longCtx, "这个公事错了"));
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // v2.0.0 真实 1.5B SFT 端到端四维语义增强回归（跨句记忆消歧、短句消歧、停顿错断句修复、隐式/显式改口、吞音补全与安全红线）
     public void V200_Real15B_SemanticEnhancement4DimEndToEnd()
     {
@@ -2617,6 +2647,7 @@ public class V210StreamingLiveTests
         Assert.Equal("off", cfgBad.StreamingInputMode);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // v2.1.0 对抗全链路仿真：Excel 零回删分段直出、用户中途点鼠标/挪光标绝不误删正文、中途切窗冻结防串窗
     public void V210_StreamingLiveSession_AdversarialSafetyAndPlan1AutoDegradeEndToEnd()
     {
@@ -2700,6 +2731,7 @@ public class V210StreamingLiveTests
         }
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // v2.1.0 真实三模型全链路双轨流式实测（StreamingZipformer 第一轨 + SenseVoice + 1.5B SFT 第二轨 + Silero VAD + 内存验证）
     public void V210_RealModels_DualTrackStreamingZipformerSenseVoice15BEndToEnd()
     {
@@ -2818,6 +2850,7 @@ public class V210StreamingLiveTests
         }
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // v2.1.1 嘈杂环境双轨流式专项回归：高底噪自动静默第一轨 + 零前半句重复双写 + 抗噪准确度追平 v2.0.0 整段基线
     public void V211_NoisyEnvironmentStreaming_ZeroDuplicationAndPreservesNoiseRobustness()
     {
@@ -2946,6 +2979,7 @@ public class V220OfficeAntiInterferenceAndSpeakerLockTests
         Assert.Contains("low_conf", rLow);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // v2.2.0 核心红线实测：嘈杂办公环境静默 5 秒（敲键盘/撞击/远处微弱同事闲聊/50Hz底噪）0 误出字 + GTCRN 降噪长句零退化
     public void V220_OfficeSilent5SecZeroFalseTriggerAndGtcrnDenoiserEndToEnd()
     {
@@ -3029,6 +3063,7 @@ public class V220OfficeAntiInterferenceAndSpeakerLockTests
         Assert.True(outTotal > 0);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // v2.2.0 本机 CAM++ 5秒声纹门控真实多说话人实测：邻座同事大声打电话 100% 拦截、本人正常说话 100% 放行、关闭即物理删除
     public void V220_RealCamPlusPlusSpeakerGuard_BlocksColleagueAcceptsOwnerAndDeletesOnDisable()
     {
@@ -3133,6 +3168,7 @@ public class V220OfficeAntiInterferenceAndSpeakerLockTests
 
 public class V230Phase1Tests
 {
+    [Trait("Category", "SlowModel")]
     [Fact] // v2.3.0 解耦润色线程、SIMD ArgMax 逐位等价、旧版 dual 配置迁移、会话实体池隔离与非阻塞剪贴板
     public void V230_Threads_SimdArgMax_ConfigMigration_EntityPool_AndNonBlockingInserter()
     {
@@ -3196,6 +3232,7 @@ public class V230Phase1Tests
         ins.FlushPendingClipboardRestore();
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // v2.3.0 VadSegmenter 会话复用池：连续复用零漂移 + 显著提速
     public void V230_VadSegmenter_PooledReuseZeroDriftAndFast()
     {
@@ -3223,6 +3260,7 @@ public class V230Phase1Tests
         Assert.True(avgMs < 80.0, $"VAD 复用池耗时异常: {avgMs:F1}ms");
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // v2.3.0 录音期全时在线 GTCRN + 流式 VAD + 动态 0ms 尾静音 + 静息抗噪波形 + 停顿投机预识别端到端实测
     public void V230_LiveFrontEnd_OnlineGtcrn_SpeculativePauseAsr_AndEndToEndSpeedBenchmark()
     {
@@ -3415,6 +3453,7 @@ public class V230Phase1Tests
 
 public class V240Phase2CoreTests
 {
+    [Trait("Category", "SlowModel")]
     [Fact] // v2.4.0 Direct ONNX SenseVoice CTC 引擎：与 sherpa-onnx 输出 100% 对齐 + 真实 MeanLogProb/NoSpeechProb + Top-3 声学候选与管线救回
     public void V240_DirectSenseVoiceRecognizer_BitExact_Confidence_NoSpeech_AndTop3Rescue()
     {
@@ -3522,6 +3561,7 @@ public class V240Phase2CoreTests
         Assert.Contains("开放时间", bridgeRes.FinalText);
     }
 
+    [Trait("Category", "SlowModel")]
     [Fact] // v2.4.0 Vulkan 核显/独显原生加速探测、安全 CPU 回退与真实 1.5B 端到端延迟/内存基准对比
     public void V240_VulkanGpuOffload_Probe_Fallback_AndRealBenchmark()
     {
@@ -3679,6 +3719,190 @@ public class V240Phase2CoreTests
         }
     }
 }
+
+public class P0P1EngineeringGuardTests
+{
+    private sealed class TrackedNativeResource
+    {
+        public int DisposeCount;
+        public int ActiveUsers;
+        public int UseAfterFreeHits;
+
+        public void Use()
+        {
+            if (Volatile.Read(ref DisposeCount) > 0)
+                Interlocked.Increment(ref UseAfterFreeHits);
+            Interlocked.Increment(ref ActiveUsers);
+            Thread.SpinWait(50);
+            if (Volatile.Read(ref DisposeCount) > 0)
+                Interlocked.Increment(ref UseAfterFreeHits);
+            Interlocked.Decrement(ref ActiveUsers);
+        }
+
+        public void Dispose()
+        {
+            if (Volatile.Read(ref ActiveUsers) > 0)
+                Interlocked.Increment(ref UseAfterFreeHits);
+            Interlocked.Increment(ref DisposeCount);
+        }
+    }
+
+    [Fact] // P0-1 并发压力测试：RefCounted<T> 在 8 线程高频租借与热重载释放并发下，0 UAF、恰好释放 1 次
+    public void RefCounted_ConcurrentAcquireReloadAndDispose_ZeroUseAfterFreeAndSingleDispose()
+    {
+        var tracked = new TrackedNativeResource();
+        var rc = new RefCounted<TrackedNativeResource>(tracked, r => r.Dispose());
+        int acquiredTotal = 0;
+
+        var workers = Enumerable.Range(0, 8).Select(_ => Task.Run(() =>
+        {
+            for (int i = 0; i < 250; i++)
+            {
+                if (!rc.TryAcquire(out var lease)) break;
+                using (lease)
+                {
+                    Interlocked.Increment(ref acquiredTotal);
+                    lease.Value.Use();
+                }
+            }
+        })).ToArray();
+
+        Thread.Sleep(5);
+        // 模拟 ReloadModels()：先释放宿主所有权，再幂等二次释放
+        rc.ReleaseOwner();
+        rc.ReleaseOwner();
+        Task.WaitAll(workers);
+
+        Assert.True(acquiredTotal > 0, "应至少完成一次业务租借");
+        Assert.True(rc.IsDisposed, "所有租借归还且宿主释放后必须完成销毁");
+        Assert.Equal(0, rc.ActiveLeases);
+        Assert.Equal(1, tracked.DisposeCount);
+        Assert.Equal(0, tracked.UseAfterFreeHits);
+        Assert.False(rc.TryAcquire(out var after));
+        Assert.False(after.IsValid);
+    }
+
+    [Fact] // P0-1 重叠会话与退出释放：LiveAudioFrontEndHost 无并发 Reset 竞态，Dispose 延迟安全收口
+    public void LiveAudioFrontEndHost_OverlappingSessionsAndDispose_SafeFallbackAndLeaseRelease()
+    {
+        var host = new LiveAudioFrontEndHost();
+        using var s1 = host.StartSession(NoiseSuppressionProfile.Office, preprocessEnabled: true, denoiser: null, vad: null);
+        using var s2 = host.StartSession(NoiseSuppressionProfile.Office, preprocessEnabled: true, denoiser: null, vad: null);
+
+        var samples = new float[1600];
+        s1.Enqueue(samples);
+        s2.Enqueue(samples);
+        host.Dispose();
+
+        var r1 = s1.Finish(samples);
+        var r2 = s2.Finish(samples);
+        Assert.Equal(samples.Length, r1.Audio.Length);
+        Assert.Equal(samples.Length, r2.Audio.Length);
+        Assert.False(host.IsLeased);
+    }
+
+    [Fact] // P0-3 单源录音状态机：长按/免按/取消/会话回滚及多线程并发读取一致性
+    public void RecordingStateMachine_TransitionsRollbackAndConcurrency_ThreadSafe()
+    {
+        var sm = new RecordingStateMachine();
+        Assert.Equal(RecordingPhase.Idle, sm.Phase);
+        Assert.False(sm.IsRecording);
+        Assert.False(sm.TryEnd(out _));
+
+        int s1 = sm.Begin(continuous: false);
+        Assert.Equal(RecordingPhase.HoldRecording, sm.Phase);
+        Assert.True(sm.IsRecording);
+        Assert.False(sm.IsContinuous);
+        Assert.True(sm.IsActiveSession(s1));
+
+        // 错误 sessionId 回滚必须被忽略
+        Assert.False(sm.TryRollback(s1 + 99));
+        Assert.True(sm.IsRecording);
+
+        // 正确 sessionId 回滚回到 Idle
+        Assert.True(sm.TryRollback(s1));
+        Assert.False(sm.IsRecording);
+        Assert.False(sm.TryRollback(s1));
+
+        int s2 = sm.Begin(continuous: true);
+        Assert.True(sm.IsContinuous);
+        Assert.True(sm.TryEnd(out bool wasContinuous));
+        Assert.True(wasContinuous);
+        Assert.False(sm.IsRecording);
+
+        int s3 = sm.Begin(continuous: true);
+        Assert.True(s3 > s2);
+        Assert.True(sm.Cancel());
+        Assert.False(sm.Cancel());
+
+        // 多线程并发读写无异常
+        var tasks = Enumerable.Range(0, 4).Select(id => Task.Run(() =>
+        {
+            for (int i = 0; i < 500; i++)
+            {
+                if (id == 0)
+                {
+                    int sid = sm.Begin((i & 1) == 0);
+                    if ((i & 3) == 0) sm.TryRollback(sid);
+                    else sm.TryEnd(out _);
+                }
+                else
+                {
+                    _ = sm.Phase;
+                    _ = sm.IsRecording;
+                    _ = sm.IsContinuous;
+                    _ = sm.SessionId;
+                }
+            }
+        })).ToArray();
+        Task.WaitAll(tasks);
+        sm.Cancel();
+        Assert.Equal(RecordingPhase.Idle, sm.Phase);
+    }
+
+    [Fact] // P0-3 剪贴板取消挂起恢复与退出清理健壮性
+    public void TextInserter_CancelPendingClipboardRestore_IdempotentAndCleanDispose()
+    {
+        using var ins = new VoiceInput.Platform.TextInserter();
+        Assert.False(ins.HasPendingClipboardRestore);
+        ins.CancelPendingClipboardRestore();
+        ins.CancelPendingClipboardRestore();
+        Assert.False(ins.HasPendingClipboardRestore);
+    }
+
+    [Fact] // P1-5 策略配置键名校验：精准发现 locked 与 values 中的拼写错误且对合法策略 0 误报
+    public void PolicyConfig_ValidatePolicy_DetectsUnknownKeysAndAcceptsValidPolicy()
+    {
+        Assert.Contains("hotkey", ConfigService.KnownConfigKeys);
+        Assert.Contains("noiseSuppressionMode", ConfigService.KnownConfigKeys);
+        Assert.Contains("gpuAcceleration", ConfigService.KnownConfigKeys);
+
+        var valid = new PolicyConfig
+        {
+            Locked = new List<string> { "historyEnabled", "localLearningEnabled" },
+            Values = new System.Text.Json.Nodes.JsonObject
+            {
+                ["historyEnabled"] = false,
+                ["noiseSuppressionMode"] = "strong",
+            },
+        };
+        Assert.Empty(ConfigService.ValidatePolicy(valid));
+
+        var typo = new PolicyConfig
+        {
+            Locked = new List<string> { "historyEnabld" },
+            Values = new System.Text.Json.Nodes.JsonObject
+            {
+                ["gpuAcceleraton"] = "off",
+            },
+        };
+        var warns = ConfigService.ValidatePolicy(typo);
+        Assert.Equal(2, warns.Count);
+        Assert.Contains("historyEnabld", warns[0]);
+        Assert.Contains("gpuAcceleraton", warns[1]);
+    }
+}
+
 
 
 

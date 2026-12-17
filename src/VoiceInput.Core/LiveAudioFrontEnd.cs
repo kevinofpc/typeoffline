@@ -24,26 +24,26 @@ public sealed class LiveAudioFrontEndHost : IDisposable
     private VoiceActivityDetector? _streamVad;
     private float _streamVadThreshold;
     private float _streamVadMinSpeech;
+    private bool _leased;
     private bool _disposed;
 
-    internal OnlineSpeechDenoiserSession? RentOnlineDenoiser(SpeechDenoiser? denoiser)
+    /// <summary>当前是否有录音会话正独占复用中的流式降噪/VAD 原生实例。</summary>
+    public bool IsLeased { get { lock (_gate) return _leased; } }
+
+    private OnlineSpeechDenoiserSession? RentOnlineDenoiserLocked(SpeechDenoiser? denoiser)
     {
         if (denoiser == null) return null;
-        lock (_gate)
+        if (!ReferenceEquals(_boundDenoiser, denoiser))
         {
-            if (_disposed) return null;
-            if (!ReferenceEquals(_boundDenoiser, denoiser))
-            {
-                try { _onlineDenoiser?.Dispose(); } catch { }
-                _onlineDenoiser = denoiser.TryCreateOnlineSession();
-                _boundDenoiser = denoiser;
-            }
-            _onlineDenoiser?.Reset();
-            return _onlineDenoiser;
+            SafeDispose(_onlineDenoiser, "onlineDenoiser");
+            _onlineDenoiser = denoiser.TryCreateOnlineSession();
+            _boundDenoiser = denoiser;
         }
+        _onlineDenoiser?.Reset();
+        return _onlineDenoiser;
     }
 
-    internal VoiceActivityDetector? RentStreamVad(VadSegmenter? vad, NoiseSuppressionProfile mode)
+    private VoiceActivityDetector? RentStreamVadLocked(VadSegmenter? vad, NoiseSuppressionProfile mode)
     {
         if (vad == null) return null;
         float th = mode switch
@@ -53,37 +53,62 @@ public sealed class LiveAudioFrontEndHost : IDisposable
             _ => 0.56f,
         };
         float minSp = mode == NoiseSuppressionProfile.Strong ? 0.22f : vad.MinSpeechSeconds;
+        if (!ReferenceEquals(_boundVad, vad) ||
+            MathF.Abs(_streamVadThreshold - th) > 0.005f ||
+            MathF.Abs(_streamVadMinSpeech - minSp) > 0.005f)
+        {
+            SafeDispose(_streamVad, "streamVad");
+            try
+            {
+                _streamVad = vad.CreateStreamingDetector(th, minSp, bufferSizeSeconds: 30f);
+                _boundVad = vad;
+                _streamVadThreshold = th;
+                _streamVadMinSpeech = minSp;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"初始化录音期流式 VAD 失败，回落能量门控: {ex.GetType().Name}");
+                _streamVad = null;
+            }
+        }
+        if (_streamVad != null)
+        {
+            _streamVad.Reset();
+            _streamVad.Clear();
+        }
+        return _streamVad;
+    }
+
+    private void ReleaseLease()
+    {
         lock (_gate)
         {
-            if (_disposed) return null;
-            if (!ReferenceEquals(_boundVad, vad) ||
-                MathF.Abs(_streamVadThreshold - th) > 0.005f ||
-                MathF.Abs(_streamVadMinSpeech - minSp) > 0.005f)
-            {
-                try { _streamVad?.Dispose(); } catch { }
-                try
-                {
-                    _streamVad = vad.CreateStreamingDetector(th, minSp, bufferSizeSeconds: 30f);
-                    _boundVad = vad;
-                    _streamVadThreshold = th;
-                    _streamVadMinSpeech = minSp;
-                }
-                catch (Exception ex)
-                {
-                    Log.Warn($"初始化录音期流式 VAD 失败，回落能量门控: {ex.GetType().Name}");
-                    _streamVad = null;
-                }
-            }
-            if (_streamVad != null)
-            {
-                _streamVad.Reset();
-                _streamVad.Clear();
-            }
-            return _streamVad;
+            _leased = false;
+            if (_disposed) DisposeNativeResourcesLocked();
         }
     }
 
-    /// <summary>启动单次录音在线前级会话（传 fetch 时采用零竞态单调拉流，完整覆盖 KeepMicOpen 预录缓冲）。</summary>
+    private void DisposeNativeResourcesLocked()
+    {
+        SafeDispose(_onlineDenoiser, "onlineDenoiser");
+        SafeDispose(_streamVad, "streamVad");
+        _onlineDenoiser = null;
+        _streamVad = null;
+        _boundDenoiser = null;
+        _boundVad = null;
+    }
+
+    private static void SafeDispose(IDisposable? res, string name)
+    {
+        if (res == null) return;
+        try { res.Dispose(); }
+        catch (Exception ex) { Log.Debug($"释放 {name} 异常: {ex.GetType().Name}"); }
+    }
+
+    /// <summary>
+    /// 启动单次录音在线前级会话（传 fetch 时采用零竞态单调拉流，完整覆盖 KeepMicOpen 预录缓冲）。
+    /// 若上一次会话尚未排空并归还复用句柄，则安全降级为无共享句柄会话（松手后走线程安全的离线前级），绝不并发 Reset 原生实例。
+    /// </summary>
     public LiveAudioFrontEndSession StartSession(
         NoiseSuppressionProfile mode,
         bool preprocessEnabled,
@@ -93,9 +118,29 @@ public sealed class LiveAudioFrontEndHost : IDisposable
         Action<float>? onDisplayLevel = null,
         Func<int, float[]?>? fetchRaw = null)
     {
-        bool useOnlineGtcrn = preprocessEnabled && mode != NoiseSuppressionProfile.Quiet && denoiser != null;
-        var online = useOnlineGtcrn ? RentOnlineDenoiser(denoiser) : null;
-        var streamVad = preprocessEnabled ? RentStreamVad(vad, mode) : null;
+        OnlineSpeechDenoiserSession? online = null;
+        VoiceActivityDetector? streamVad = null;
+        Action? onRelease = null;
+
+        lock (_gate)
+        {
+            if (!_disposed && !_leased)
+            {
+                bool useOnlineGtcrn = preprocessEnabled && mode != NoiseSuppressionProfile.Quiet && denoiser != null;
+                online = useOnlineGtcrn ? RentOnlineDenoiserLocked(denoiser) : null;
+                streamVad = preprocessEnabled ? RentStreamVadLocked(vad, mode) : null;
+                if (online != null || streamVad != null)
+                {
+                    _leased = true;
+                    onRelease = ReleaseLease;
+                }
+            }
+            else if (_leased)
+            {
+                Log.Info("上一会话在线前级仍在收口，本次录音自动安全降级至离线前级");
+            }
+        }
+
         return new LiveAudioFrontEndSession(
             mode,
             preprocessEnabled,
@@ -103,7 +148,8 @@ public sealed class LiveAudioFrontEndHost : IDisposable
             streamVad,
             calibratedSpeechRms,
             onDisplayLevel,
-            fetchRaw);
+            fetchRaw,
+            onRelease);
     }
 
     public void Dispose()
@@ -112,12 +158,8 @@ public sealed class LiveAudioFrontEndHost : IDisposable
         {
             if (_disposed) return;
             _disposed = true;
-            try { _onlineDenoiser?.Dispose(); } catch { }
-            try { _streamVad?.Dispose(); } catch { }
-            _onlineDenoiser = null;
-            _streamVad = null;
-            _boundDenoiser = null;
-            _boundVad = null;
+            // 若仍有会话持有原生租约，延迟到 ReleaseLease() 归还时再销毁底层句柄，彻底杜绝 UAF
+            if (!_leased) DisposeNativeResourcesLocked();
         }
     }
 }
@@ -144,6 +186,8 @@ public sealed class LiveAudioFrontEndSession : IDisposable
     private readonly float _displayFloorRms;
     private readonly Action<float>? _onDisplayLevel;
     private readonly Func<int, float[]?>? _fetchRaw;
+    private readonly Action? _onLeaseReleased;
+    private int _leaseReleased;
 
     private readonly BlockingCollection<float[]>? _pushQueue;
     private readonly AutoResetEvent? _pullSignal;
@@ -195,7 +239,8 @@ public sealed class LiveAudioFrontEndSession : IDisposable
         VoiceActivityDetector? streamVad,
         float calibratedSpeechRms,
         Action<float>? onDisplayLevel,
-        Func<int, float[]?>? fetchRaw = null)
+        Func<int, float[]?>? fetchRaw = null,
+        Action? onLeaseReleased = null)
     {
         _mode = mode;
         _preprocessEnabled = preprocessEnabled;
@@ -203,6 +248,7 @@ public sealed class LiveAudioFrontEndSession : IDisposable
         _streamVad = streamVad;
         _onDisplayLevel = onDisplayLevel;
         _fetchRaw = fetchRaw;
+        _onLeaseReleased = onLeaseReleased;
         if (fetchRaw != null)
             _pullSignal = new AutoResetEvent(initialState: true);
         else
@@ -390,38 +436,51 @@ public sealed class LiveAudioFrontEndSession : IDisposable
         if (_thread.IsAlive && Thread.CurrentThread != _thread)
             _thread.Join(1500);
 
-        if (_broken || _cancelled || !_preprocessEnabled || _onlineDenoiser == null || fullRawAudio.Length == 0)
-            return new(fullRawAudio, ComputeRawFloorRms(), AlreadyOnlineDenoised: false, sw.Elapsed.TotalMilliseconds);
-
         try
         {
-            int processed = Math.Min(Volatile.Read(ref _completedRawSamples), fullRawAudio.Length);
-            if (processed < fullRawAudio.Length)
-            {
-                var hpfTail = _hpf.Process(fullRawAudio.AsSpan(processed));
-                RecordRawFrameRms(hpfTail);
-                var denTail = _onlineDenoiser.ProcessChunk(hpfTail, AudioPreprocessor.SampleRate);
-                if (denTail.Length > 0) _denoisedBuf.Append(denTail);
-                _readRawSamples = fullRawAudio.Length;
-                Volatile.Write(ref _completedRawSamples, fullRawAudio.Length);
-            }
-            var flushed = _onlineDenoiser.Flush();
-            if (flushed.Length > 0) _denoisedBuf.Append(flushed);
+            if (_broken || _cancelled || !_preprocessEnabled || _onlineDenoiser == null || fullRawAudio.Length == 0)
+                return new(fullRawAudio, ComputeRawFloorRms(), AlreadyOnlineDenoised: false, sw.Elapsed.TotalMilliseconds);
 
-            var denoisedFull = _denoisedBuf.ToArray();
-            if (denoisedFull.Length < Math.Max(256, (int)(fullRawAudio.Length * 0.75)))
+            try
             {
-                Log.Warn($"在线 GTCRN 输出长度异常 ({denoisedFull.Length} vs {fullRawAudio.Length})，自动回落离线前级");
+                int processed = Math.Min(Volatile.Read(ref _completedRawSamples), fullRawAudio.Length);
+                if (processed < fullRawAudio.Length)
+                {
+                    var hpfTail = _hpf.Process(fullRawAudio.AsSpan(processed));
+                    RecordRawFrameRms(hpfTail);
+                    var denTail = _onlineDenoiser.ProcessChunk(hpfTail, AudioPreprocessor.SampleRate);
+                    if (denTail.Length > 0) _denoisedBuf.Append(denTail);
+                    _readRawSamples = fullRawAudio.Length;
+                    Volatile.Write(ref _completedRawSamples, fullRawAudio.Length);
+                }
+                var flushed = _onlineDenoiser.Flush();
+                if (flushed.Length > 0) _denoisedBuf.Append(flushed);
+
+                var denoisedFull = _denoisedBuf.ToArray();
+                if (denoisedFull.Length < Math.Max(256, (int)(fullRawAudio.Length * 0.75)))
+                {
+                    Log.Warn($"在线 GTCRN 输出长度异常 ({denoisedFull.Length} vs {fullRawAudio.Length})，自动回落离线前级");
+                    return new(fullRawAudio, ComputeRawFloorRms(), AlreadyOnlineDenoised: false, sw.Elapsed.TotalMilliseconds);
+                }
+
+                return new(denoisedFull, ComputeRawFloorRms(), AlreadyOnlineDenoised: true, sw.Elapsed.TotalMilliseconds);
+            }
+            catch (Exception ex)
+            {
+                Log.Warn($"录音期在线前级收口异常，回落离线前级: {ex.GetType().Name}");
                 return new(fullRawAudio, ComputeRawFloorRms(), AlreadyOnlineDenoised: false, sw.Elapsed.TotalMilliseconds);
             }
-
-            return new(denoisedFull, ComputeRawFloorRms(), AlreadyOnlineDenoised: true, sw.Elapsed.TotalMilliseconds);
         }
-        catch (Exception ex)
+        finally
         {
-            Log.Warn($"录音期在线前级收口异常，回落离线前级: {ex.GetType().Name}");
-            return new(fullRawAudio, ComputeRawFloorRms(), AlreadyOnlineDenoised: false, sw.Elapsed.TotalMilliseconds);
+            ReleaseHostLeaseOnce();
         }
+    }
+
+    private void ReleaseHostLeaseOnce()
+    {
+        if (Interlocked.Exchange(ref _leaseReleased, 1) == 0)
+            _onLeaseReleased?.Invoke();
     }
 
     private float ComputeRawFloorRms()
@@ -442,10 +501,17 @@ public sealed class LiveAudioFrontEndSession : IDisposable
 
     public void Dispose()
     {
-        Cancel();
-        if (_thread.IsAlive && Thread.CurrentThread != _thread)
-            _thread.Join(500);
-        _pushQueue?.Dispose();
-        _pullSignal?.Dispose();
+        try
+        {
+            Cancel();
+            if (_thread.IsAlive && Thread.CurrentThread != _thread)
+                _thread.Join(500);
+            _pushQueue?.Dispose();
+            _pullSignal?.Dispose();
+        }
+        finally
+        {
+            ReleaseHostLeaseOnce();
+        }
     }
 }

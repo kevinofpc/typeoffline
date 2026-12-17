@@ -26,9 +26,8 @@ public static class ForegroundWindow
     {
         IntPtr fg = Native.GetForegroundWindow();
         string cls = ClassOf(fg);
-        uint tid = fg == IntPtr.Zero ? 0 : Native.GetWindowThreadProcessId(fg, out uint pid0);
         uint pid = 0;
-        if (fg != IntPtr.Zero) Native.GetWindowThreadProcessId(fg, out pid);
+        uint tid = fg == IntPtr.Zero ? 0 : Native.GetWindowThreadProcessId(fg, out pid);
         var gti = new Native.GUITHREADINFO { cbSize = Marshal.SizeOf<Native.GUITHREADINFO>() };
         IntPtr focus = IntPtr.Zero, caretWnd = IntPtr.Zero;
         (int, int, int)? caret = null;

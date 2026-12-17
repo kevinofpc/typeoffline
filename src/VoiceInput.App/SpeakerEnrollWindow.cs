@@ -12,7 +12,7 @@ namespace VoiceInput.App;
 /// v2.2.0 「只听我的声音」5 秒本机声纹建档引导弹窗（默认不强制，按需开启）：
 /// 引导用户自然朗读 2 句短语（共 ~5 秒），仅提取并保存 192 维不可逆浮点特征向量（768 字节），绝不保存原始录音文件。
 /// </summary>
-public sealed class SpeakerEnrollWindow : Window
+public sealed class SpeakerEnrollWindow : Window, IDisposable
 {
     private static readonly string[] Prompts =
     {
@@ -166,14 +166,19 @@ public sealed class SpeakerEnrollWindow : Window
         Content = root;
 
         _c.Hotkey.SuspendedForCapture = true;
-        Closed += (_, _) =>
-        {
-            _tickTimer.Stop();
-            _mic.Data -= OnMicLevel;
-            try { if (_recording) _mic.Cancel(); } catch { }
-            _mic.Dispose();
-            _c.Hotkey.SuspendedForCapture = false;
-        };
+        Closed += (_, _) => Dispose();
+    }
+
+    private int _disposed;
+    public void Dispose()
+    {
+        if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
+        _tickTimer.Stop();
+        _mic.Data -= OnMicLevel;
+        try { if (_recording) _mic.Cancel(); }
+        catch (Exception ex) { Log.Debug($"声纹建档取消录音异常: {ex.GetType().Name}"); }
+        _mic.Dispose();
+        _c.Hotkey.SuspendedForCapture = false;
     }
 
     private void OnActionClicked()

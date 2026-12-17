@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-and-fast-tests:
+    name: Build, Fast Unit Tests & Compliance (Windows x64)
+    runs-on: windows-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Build solution (Release, zero errors & zero warnings)
+        shell: pwsh
+        run: |
+          dotnet build typeoffline.sln -c Release -p:UseSharedCompilation=false -m:1 -nologo -warnaserror
+
+      - name: Run VoiceInput.Text.Tests (unit + property tests)
+        shell: pwsh
+        run: |
+          dotnet tests/VoiceInput.Text.Tests/bin/Release/net8.0/VoiceInput.Text.Tests.dll
+
+      - name: Run VoiceInput.Core.Tests (fast unit + HC-1/HC-3 compliance + concurrency tests)
+        shell: pwsh
+        run: |
+          dotnet tests/VoiceInput.Core.Tests/bin/Release/net8.0/VoiceInput.Core.Tests.dll --exclude-trait=Category=SlowModel
+
+      - name: Validate Python scripts syntax & default industry lexicon
+        shell: pwsh
+        run: |
+          python -c "
+          import py_compile, pathlib, sys
+          py_files = []
+          for folder in ('scripts', 'installer', 'training'):
+              py_files.extend(sorted(pathlib.Path(folder).rglob('*.py')))
+          for p in py_files:
+              py_compile.compile(str(p), doraise=True)
+          print(f'Python syntax OK ({len(py_files)} files)')
+
+          lex = [l.strip() for l in pathlib.Path('docs/lexicon_finance_default.txt').read_text(encoding='utf-8').splitlines() if l.strip() and not l.strip().startswith('#')]
+          assert len(lex) >= 140, f'Expected >=140 default hotwords, got {len(lex)}'
+          short = [w for w in lex if len(w) < 3]
+          assert not short, f'Default hotwords must be >=3 chars: {short}'
+          print(f'Default lexicon OK ({len(lex)} entries, all >=3 chars)')
+          "

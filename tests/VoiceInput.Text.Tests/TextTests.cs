@@ -1383,7 +1383,8 @@ public class V230TextTests
         sw.Stop();
         double avgMs = sw.Elapsed.TotalMilliseconds / iters;
         Console.WriteLine($"      [v2.3 HotwordCorrector 5000词/60字] avg={avgMs:F3}ms (target <1.0ms, old 161.7ms)");
-        Assert.True(avgMs < 2.0, $"5000 词热词匹配退化: avg={avgMs:F3}ms");
+        // 旧版线性扫描 161.7ms；倒排索引常态 <1ms，放宽至 10ms 兼顾共享 CI 虚拟机抖动与回归拦截
+        Assert.True(avgMs < 10.0, $"5000 词热词匹配退化: avg={avgMs:F3}ms");
     }
 
     [Fact] // v2.3.0 实拍视频停顿碎句修复（覆盖“接下来。是用我。/语义理解。很准确。/这个字。就不够丝滑。”）+ 对抗不误合并校验
@@ -1550,5 +1551,139 @@ public class V240Phase2TextTests
         Assert.Contains("\n", post.FinalizeFormatting(commaList, InputScene.General));
     }
 }
+
+public class PropertyBasedInvariantTests
+{
+    private static readonly string[] CjkFragments =
+    {
+        "今天", "下午", "三点", "会议", "通知", "财务部", "核对", "百分之", "十五点八",
+        "司库国资监管平台", "银企直联", "泛微 OA", "嗯", "那个", "就是说", "我我", "这个",
+        "合同", "金额", "两百五十万", "请问", "能不能", "严禁", "不得", "第一", "第二", "第三",
+        "pdf", "oa", "api", "sql", "13812345678", "2026年12月", "3.14", "10.0.0.1",
+    };
+
+    private static readonly string[] PunctAndEdge =
+    {
+        "", " ", "，", "。", "？", "！", "、", "\n", "\r\n", "...", "，，", "。。", "\u200B", "\uFEFF",
+    };
+
+    [Fact] // 确定性属性测试：TextPostProcessor 对 400 组随机混合输入永不抛异常，且对二次规范化保持幂等
+    public void Property_TextPostProcessor_NeverThrows_AndIdempotentOnNormalizedOutput()
+    {
+        var rng = new Random(20261217);
+        var lex = new Lexicon(new[] { "司库国资监管平台", "银企直联", "泛微 OA", "拨备覆盖率" }, new[] { new ReplaceRule("毫安时", "mAh") });
+        var modes = new[] { PunctuationMode.Full, PunctuationMode.NoTrailing, PunctuationMode.SpaceInstead, PunctuationMode.SceneAuto };
+        var scenes = new[] { InputScene.General, InputScene.Chat, InputScene.Document, InputScene.Spreadsheet, InputScene.Code };
+
+        for (int i = 0; i < 400; i++)
+        {
+            int parts = rng.Next(0, 12);
+            var sb = new System.Text.StringBuilder();
+            for (int k = 0; k < parts; k++)
+            {
+                sb.Append(CjkFragments[rng.Next(CjkFragments.Length)]);
+                sb.Append(PunctAndEdge[rng.Next(PunctAndEdge.Length)]);
+            }
+            var input = sb.ToString();
+            var cleanup = (CleanupLevel)(i % 3);
+            var post = new TextPostProcessor(lex, new PostProcessOptions
+            {
+                Cleanup = cleanup,
+                ConvertNumbers = (i & 1) == 0,
+                FormatNumberGroups = (i & 2) == 0,
+                NormalizeEnglishCase = true,
+                Punctuation = modes[i % modes.Length],
+                Paragraph = (i % 4 == 0) ? ParagraphMode.Auto : ParagraphMode.Compact,
+            });
+            var scene = scenes[i % scenes.Length];
+            var once = post.Process(input, scene: scene);
+            Assert.NotNull(once);
+            // 二次后处理必须不崩溃、非原样模式下不出现双逗号失控、且长度稳定不膨胀
+            var twice = post.Process(once, scene: scene);
+            Assert.NotNull(twice);
+            Assert.True(twice.Length <= once.Length + 4, $"二次处理异常膨胀: once='{once}' twice='{twice}'");
+            if (cleanup != CleanupLevel.Raw)
+            {
+                Assert.DoesNotContain(",,", twice);
+                Assert.DoesNotContain("，，", twice);
+            }
+            if (scene is InputScene.Spreadsheet or InputScene.Code && !input.Contains('\n') && !input.Contains('\r'))
+                Assert.DoesNotContain("\n", once);
+        }
+    }
+
+    [Fact] // 确定性属性测试：HotwordCorrector 对 300 组纯 ASCII/纯数字/边界 Unicode 绝不误替换、绝不崩溃
+    public void Property_HotwordCorrector_NeverMutatesPlainAsciiOrDigitsOrThrowsOnUnicodeEdgeCases()
+    {
+        var rng = new Random(20261218);
+        var corrector = new HotwordCorrector(new[] { "司库国资监管平台", "银企直联", "拨备覆盖率", "无还本续贷", "财税库银" });
+        const string asciiPool = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-./:@ ";
+        for (int i = 0; i < 150; i++)
+        {
+            int len = rng.Next(0, 48);
+            var chars = new char[len];
+            for (int k = 0; k < len; k++) chars[k] = asciiPool[rng.Next(asciiPool.Length)];
+            var s = new string(chars);
+            Assert.Equal(s, corrector.Correct(s));
+        }
+
+        string[] edgeStrings = { "", "   ", "\0\a\b\t\r\n", "😀🚀👍测试", "𠀀𠀁生僻扩展区", new string('的', 300), "1234567890" };
+        foreach (var e in edgeStrings)
+        {
+            var got = corrector.Correct(e);
+            Assert.NotNull(got);
+        }
+    }
+
+    [Fact] // 确定性属性测试：PolishGuardrail 对 200 组随机问句误回答与否定极性反转 100% 拦截
+    public void Property_PolishGuardrail_AlwaysBlocksQuestionAnswersAndPolarityFlips()
+    {
+        var rng = new Random(20261219);
+        string[] subjects = { "下周的评审会", "这份采购预算", "三季度财务报表", "生产库迁移方案", "客户授信额度" };
+        string[] questions = { "什么时候开始？", "需要审批吗？", "今天能发完吗？", "是否需要复核呢？" };
+        string[] answers = { "好的，我这就安排。", "是的，今天下午三点开始。", "可以的，已经审批完成了。", "不用，直接发给财务部即可。" };
+
+        for (int i = 0; i < 100; i++)
+        {
+            var q = $"请问{subjects[rng.Next(subjects.Length)]}{questions[rng.Next(questions.Length)]}";
+            var a = answers[rng.Next(answers.Length)];
+            var check = PolishGuardrail.Validate(q, a, Array.Empty<string>());
+            Assert.False(check.Accepted, $"问句误回答漏放: raw='{q}' polished='{a}'");
+        }
+
+        string[] actions = { "把明文数据拷到个人电脑", "跳过灰度验证直接全量上线", "向客户承诺保本保收益", "逾期提交季度审计报告" };
+        for (int i = 0; i < 100; i++)
+        {
+            var act = actions[rng.Next(actions.Length)];
+            var neg = $"请各部门注意，严禁{act}。";
+            var pos = $"请各部门注意，可以{act}。";
+            var check = PolishGuardrail.Validate(neg, pos, Array.Empty<string>());
+            Assert.False(check.Accepted, $"否定极性反转漏放: raw='{neg}' polished='{pos}'");
+        }
+    }
+
+    [Fact] // 确定性属性测试：ChineseNumber.Normalize 对 300 组随机数字/日期/金额/短语永不抛异常且二次调用幂等
+    public void Property_ChineseNumber_NeverThrows_AndStableOnSecondPass()
+    {
+        var rng = new Random(20261220);
+        string[] tokens =
+        {
+            "一", "二", "两", "三", "四", "五", "六", "七", "八", "九", "零", "十", "百", "千", "万", "亿", "点",
+            "元", "万元", "个", "台", "年", "月", "日", "点半", "百分之", "第一", "手机", "卡号", "幺", "千万别", "三五个人",
+        };
+        for (int i = 0; i < 300; i++)
+        {
+            int n = rng.Next(1, 10);
+            var sb = new System.Text.StringBuilder();
+            for (int k = 0; k < n; k++) sb.Append(tokens[rng.Next(tokens.Length)]);
+            var raw = sb.ToString();
+            bool group = (i & 1) == 0;
+            var first = ChineseNumber.Normalize(raw, formatNumberGroups: group);
+            var second = ChineseNumber.Normalize(first, formatNumberGroups: group);
+            Assert.Equal(first, second);
+        }
+    }
+}
+
 
 

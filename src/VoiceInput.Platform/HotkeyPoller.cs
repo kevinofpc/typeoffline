@@ -287,13 +287,13 @@ public sealed class HotkeyPoller : IDisposable
     private static void ToggleCaps()
     {
         var inputs = new[] { Native.Key(Native.VK_CAPITAL, false), Native.Key(Native.VK_CAPITAL, true) };
-        Native.SendInput((uint)inputs.Length, inputs, System.Runtime.InteropServices.Marshal.SizeOf<Native.INPUT>());
+        _ = Native.SendInput((uint)inputs.Length, inputs, System.Runtime.InteropServices.Marshal.SizeOf<Native.INPUT>());
     }
 
     private static void InjectDummyKey()
     {
         var inputs = new[] { Native.Key(Native.VK_NONAME_DUMMY, false), Native.Key(Native.VK_NONAME_DUMMY, true) };
-        Native.SendInput((uint)inputs.Length, inputs, System.Runtime.InteropServices.Marshal.SizeOf<Native.INPUT>());
+        _ = Native.SendInput((uint)inputs.Length, inputs, System.Runtime.InteropServices.Marshal.SizeOf<Native.INPUT>());
     }
 
     public void Dispose()

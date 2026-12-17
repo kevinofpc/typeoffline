@@ -80,7 +80,7 @@ public static class SelfTest
                 sw.Restart();
                 var r = pipeline.Process(testAudio);
                 times.Add(sw.Elapsed.TotalSeconds);
-                if (r.Status == RecognitionStatus.Failed) throw new Exception(r.Error);
+                if (r.Status == RecognitionStatus.Failed) throw new InvalidOperationException(r.Error);
             }
             rec.Seconds = times.Min();
             rec.PeakMemoryMb = sampler.PeakBytes / 1024.0 / 1024;
@@ -173,13 +173,13 @@ public static class SelfTest
             var opts = new PolishOptions { LookupDecoding = lookupDecoding, TimeoutMs = 8000 };
             // 预热一次
             var warm = polisher.Polish(PolishSample40Char, opts);
-            if (!warm.Ok) throw new Exception(warm.Error ?? "润色预热超时");
+            if (!warm.Ok) throw new InvalidOperationException(warm.Error ?? "润色预热超时");
 
             var times = new List<double>(3);
             for (int i = 0; i < 3; i++)
             {
                 var r = polisher.Polish(PolishSample40Char, opts);
-                if (!r.Ok) throw new Exception(r.Error ?? "润色超时");
+                if (!r.Ok) throw new InvalidOperationException(r.Error ?? "润色超时");
                 times.Add(r.ElapsedMs / 1000.0);
             }
             times.Sort();
@@ -294,6 +294,8 @@ public static class SelfTest
 /// </summary>
 public static class SelfTestChild
 {
+    private static readonly JsonSerializerOptions CompactJson = new(ConfigService.JsonOptions) { WriteIndented = false };
+
     public static bool TryRun(string[] args, out int exitCode)
     {
         exitCode = 0;
@@ -302,7 +304,7 @@ public static class SelfTestChild
             var m = ModelCatalog.Find(args[1]);
             var rec = m == null ? new SelfTestRecord { ModelId = args[1], Error = "未知模型" }
                 : SelfTest.MeasureInProcess(m, args[3], int.Parse(args[2]), WavFile.Read16k(args[4]));
-            Console.WriteLine(JsonSerializer.Serialize(rec, new JsonSerializerOptions(ConfigService.JsonOptions) { WriteIndented = false }));
+            Console.WriteLine(JsonSerializer.Serialize(rec, CompactJson));
             exitCode = rec.Ok ? 0 : 1;
             return true;
         }
@@ -312,7 +314,7 @@ public static class SelfTestChild
             var fm = ModelCatalog.Find(args[2]);
             var rec = pm == null || fm == null ? new PreviewTestRecord { ModelId = args[1], Error = "未知模型" }
                 : SelfTest.MeasurePreviewInProcess(pm, fm, args[4], int.Parse(args[3]), WavFile.Read16k(args[5]));
-            Console.WriteLine(JsonSerializer.Serialize(rec, new JsonSerializerOptions(ConfigService.JsonOptions) { WriteIndented = false }));
+            Console.WriteLine(JsonSerializer.Serialize(rec, CompactJson));
             exitCode = rec.Ok ? 0 : 1;
             return true;
         }
@@ -324,7 +326,7 @@ public static class SelfTestChild
             bool lookup = args.Length < 8 || !string.Equals(args[7], "off", StringComparison.OrdinalIgnoreCase);
             var rec = pm == null || fm == null ? new PolishTestRecord { ModelId = args[1], FinalModelId = args[2], Error = "未知模型" }
                 : SelfTest.MeasurePolishInProcess(pm, fm, pvm, args[5], int.Parse(args[4]), WavFile.Read16k(args[6]), lookup);
-            Console.WriteLine(JsonSerializer.Serialize(rec, new JsonSerializerOptions(ConfigService.JsonOptions) { WriteIndented = false }));
+            Console.WriteLine(JsonSerializer.Serialize(rec, CompactJson));
             exitCode = rec.Ok ? 0 : 1;
             return true;
         }

@@ -196,6 +196,13 @@ public sealed class TextInserter : IDisposable
             Native.Key(Native.VK_V, true), Native.Key(Native.VK_CONTROL, true),
         };
         uint sent = Native.SendInput((uint)inputs.Length, inputs, InputSize);
+        if (sent != inputs.Length)
+        {
+            // SendInput 失败时外层会把文字兜底留在剪贴板供用户手动粘贴，此处直接作废挂起恢复快照而不调度无用定时器
+            CancelPendingClipboardRestore();
+            Log.Warn($"SendInput 只发送了 {sent}/{inputs.Length} 个事件, err={Marshal.GetLastWin32Error()}");
+            return false;
+        }
 
         int restoreDelay = ComputePasteRestoreDelayMs(text.Length);
         lock (_restoreGate)
@@ -213,13 +220,26 @@ public sealed class TextInserter : IDisposable
                 }
             }
         }
-
-        if (sent != inputs.Length)
-        {
-            Log.Warn($"SendInput 只发送了 {sent}/{inputs.Length} 个事件, err={Marshal.GetLastWin32Error()}");
-            return false;
-        }
         return true;
+    }
+
+    /// <summary>取消挂起的异步剪贴板恢复任务（避免覆盖用户主动复制的新内容或兜底文本）。</summary>
+    public void CancelPendingClipboardRestore()
+    {
+        lock (_restoreGate)
+        {
+            _restoreGen++;
+            _pendingRestoreSnap = null;
+            _restoreTimer?.Dispose();
+            _restoreTimer = null;
+        }
+    }
+
+    /// <summary>主动写入文本到剪贴板并显式取消挂起的上屏恢复定时器，消除并发覆盖竞态。</summary>
+    public bool CopyTextAndCancelRestore(string text, bool excludeFromHistory = true)
+    {
+        CancelPendingClipboardRestore();
+        return _clipboard.SetText(text, excludeFromHistory);
     }
 
     private void ExecuteScheduledRestore(int expectedGen)
@@ -307,7 +327,7 @@ public sealed class TextInserter : IDisposable
         foreach (var vk in new[] { Native.VK_RCONTROL, Native.VK_LCONTROL, Native.VK_RMENU, Native.VK_LMENU, Native.VK_LWIN, Native.VK_RWIN })
             if ((Native.GetAsyncKeyState(vk) & 0x8000) != 0)
                 ups.Add(Native.Key((ushort)vk, true, extended: vk is Native.VK_RCONTROL or Native.VK_RMENU or Native.VK_RWIN));
-        if (ups.Count > 0) Native.SendInput((uint)ups.Count, ups.ToArray(), InputSize);
+        if (ups.Count > 0) _ = Native.SendInput((uint)ups.Count, ups.ToArray(), InputSize);
     }
 
     public void Dispose()

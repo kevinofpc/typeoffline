@@ -398,7 +398,7 @@ internal sealed class WasapiMicCapture : IDisposable
                     return Marshal.PtrToStringUni(pv.data1) ?? "";
                 return "";
             }
-            finally { PropVariantClear(ref pv); }
+            finally { _ = PropVariantClear(ref pv); }
         }
         catch { return ""; }
         finally { SafeRelease(store); }
@@ -407,7 +407,7 @@ internal sealed class WasapiMicCapture : IDisposable
     private static void ThrowIfFailed(int hr, string op)
     {
         if (hr < 0)
-            throw new COMException($"{op} failed: 0x{hr:X8}", hr);
+            throw new InvalidOperationException($"{op} failed: 0x{hr:X8}");
     }
 
     private static void SafeRelease(object? comObj)

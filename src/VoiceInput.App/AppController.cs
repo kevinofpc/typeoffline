@@ -30,7 +30,10 @@ public sealed class AppController : IDisposable
         Task<string>? Context,
         StreamingLiveSession? StreamingLive = null,
         IDisposable? StreamingSink = null,
-        LiveAudioFrontEndSession? LiveFrontEnd = null);
+        LiveAudioFrontEndSession? LiveFrontEnd = null,
+        RefCounted<RecognitionPipeline>.Lease PipelineLease = default,
+        RefCounted<ITextPolisher>.Lease PolisherLease = default,
+        RefCounted<StreamingPreview>.Lease PreviewLease = default);
 
     private readonly Application _app;
     private readonly AppPaths _paths;
@@ -45,8 +48,8 @@ public sealed class AppController : IDisposable
     private readonly TextInserter _inserter = new();
     private readonly SessionContextMemory _sessionCtx = new();
     private readonly LiveAudioFrontEndHost _liveFrontEndHost = new();
-    private FloatWindow _float = null!;
-    private TrayIcon _tray = null!;
+    private FloatWindow? _float;
+    private TrayIcon? _tray;
 
     private readonly BlockingCollection<Action> _control = new();
     private readonly BlockingCollection<Job> _jobs = new();
@@ -54,9 +57,12 @@ public sealed class AppController : IDisposable
     private readonly Thread _controlThread, _workerThread, _previewThread;
     private readonly CancellationTokenSource _cts = new();
 
-    private volatile RecognitionPipeline? _pipeline;
-    private volatile StreamingPreview? _preview;
-    private volatile ITextPolisher? _polisher;
+    private volatile RefCounted<RecognitionPipeline>? _pipelineRef;
+    private volatile RefCounted<StreamingPreview>? _previewRef;
+    private volatile RefCounted<ITextPolisher>? _polisherRef;
+    private RecognitionPipeline? _pipeline => _pipelineRef?.Value;
+    private StreamingPreview? _preview => _previewRef?.Value;
+    private ITextPolisher? _polisher => _polisherRef?.Value;
     private volatile SpeechDenoiser? _denoiser;
     private volatile string? _lastRuleDraft; // FR-51：仅内存保留最近一次未润色原稿，不写盘，退出清零
     private volatile string? _lastFinalText; // v1.7.0 G-04：仅内存保留最近一次上屏结果供就地改错与 ta 替换，不写盘，退出清零
@@ -67,16 +73,17 @@ public sealed class AppController : IDisposable
     private readonly object _loadGate = new();
     private int _loadGeneration;
 
-    // 录音状态（只在控制线程里修改）
-    private bool _recording;
-    private bool _continuous;
-    private int _recordSession;
+    // 录音状态（线程安全单源状态机，消除跨 4 线程无屏障读写与状态漂移）
+    private readonly RecordingStateMachine _state = new();
     private Timer? _maxTimer;
     private int _pendingJobs;
     private volatile LiveAudioFrontEndSession? _liveFrontEnd; // v2.3.0 录音期全时在线 GTCRN + 流式 VAD + 动态尾静音
     private IncrementalSession? _incremental;   // 边说边识别 + 停顿投机预识别（本次录音）
-    private StreamingLiveSession? _streamingLive; // v2.1.0 免按模式流式实时上屏会话
+    private volatile StreamingLiveSession? _streamingLive; // v2.1.0 免按模式流式实时上屏会话
     private IDisposable? _streamingSink;
+    private RefCounted<RecognitionPipeline>.Lease _activePipelineLease;
+    private RefCounted<ITextPolisher>.Lease _activePolisherLease;
+    private RefCounted<StreamingPreview>.Lease _activePreviewLease;
     private Task<string>? _contextTask;         // 光标前文字（本次录音，后台读取）
 
     public double? LastLatencyMs { get; private set; }
@@ -140,7 +147,7 @@ public sealed class AppController : IDisposable
         _float.Prepare();
         _float.StopRequested += () => TryControl(() =>
         {
-            if (_recording && _continuous)
+            if (_state.IsContinuous)
             {
                 EndRecording();
                 _hotkey.ResetState();
@@ -148,7 +155,7 @@ public sealed class AppController : IDisposable
         });
         _float.CancelRequested += () => TryControl(() =>
         {
-            if (_recording)
+            if (_state.IsRecording)
             {
                 CancelRecording(silent: false);
                 _hotkey.ResetState();
@@ -163,7 +170,7 @@ public sealed class AppController : IDisposable
         _speakerGuard.SetEnabled(cfg.SpeakerLockEnabled);
         _mic.Configure(cfg.Microphone, cfg.KeepMicOpen);
         _mic.Data += OnMicData;
-        _mic.DeviceError += _ => Ui(() => { if (_recording) _float.ShowMessage(Strings.MicDisconnected, true); });
+        _mic.DeviceError += _ => Ui(() => { if (_state.IsRecording) _float?.ShowMessage(Strings.MicDisconnected, true); });
         StartupRegistration.Apply(cfg.StartWithWindows, Program.ExePath);
 
         _lexicon.Changed += _ => RebuildPostProcessor();
@@ -287,7 +294,7 @@ public sealed class AppController : IDisposable
         int gen = Interlocked.Increment(ref _loadGeneration);
         _loading = true;
         _loadError = null;
-        Ui(() => _tray.SetState(TrayState.Loading));
+        Ui(() => _tray?.SetState(TrayState.Loading));
         Task.Run(() =>
         {
             lock (_loadGate)
@@ -307,47 +314,63 @@ public sealed class AppController : IDisposable
                     int threads = cfg.EffectiveThreads;
                     int polishThreads = cfg.EffectivePolishThreads;
                     var polishTarget = ResolvePolish(cfg);
-                    var old = _pipeline;
-                    var oldPreview = _preview;
-                    var oldPolisher = _polisher;
+                    var oldPipelineRef = _pipelineRef;
+                    var oldPreviewRef = _previewRef;
+                    var oldPolisherRef = _polisherRef;
 
-                    // 换模型/线程/识别语言时先释放旧模型，避免两份模型同时占内存
-                    if (old != null && (old.Recognizer.Model.Id != model.Id || old.Recognizer.NumThreads != threads ||
+                    // 换模型/线程/识别语言时先排空在途租约再释放宿主引用，绝不 Use-After-Free
+                    if (oldPipelineRef != null && (oldPipelineRef.Value.Recognizer.Model.Id != model.Id || oldPipelineRef.Value.Recognizer.NumThreads != threads ||
                         !string.Equals(_loadedLanguage, cfg.RecognitionLanguage, StringComparison.OrdinalIgnoreCase)))
                     {
-                        _pipeline = null;
-                        old.UpdatePolisher(null, new PipelinePolishConfig { Enabled = false });
-                        old.Recognizer.Dispose();
-                        old.Vad.Dispose();
-                        old = null;
+                        _pipelineRef = null;
+                        oldPipelineRef.WaitForZeroActiveLeases(2000);
+                        oldPipelineRef.ReleaseOwner();
+                        oldPipelineRef = null;
                     }
-                    if (oldPolisher != null && (polishTarget == null || oldPolisher.Model.Id != polishTarget.Id || oldPolisher.NumThreads != polishThreads ||
+                    if (oldPolisherRef != null && (polishTarget == null || oldPolisherRef.Value.Model.Id != polishTarget.Id || oldPolisherRef.Value.NumThreads != polishThreads ||
                         !string.Equals(_loadedGpuMode, cfg.GpuAcceleration, StringComparison.OrdinalIgnoreCase)))
                     {
-                        old?.UpdatePolisher(null, new PipelinePolishConfig { Enabled = false });
-                        _polisher = null;
-                        oldPolisher.Dispose();
-                        oldPolisher = null;
+                        oldPipelineRef?.Value.UpdatePolisher(null, new PipelinePolishConfig { Enabled = false });
+                        _polisherRef = null;
+                        oldPolisherRef.WaitForZeroActiveLeases(2000);
+                        oldPolisherRef.ReleaseOwner();
+                        oldPolisherRef = null;
                     }
-                    if (oldPreview != null) { _preview = null; oldPreview.Dispose(); }
+                    if (oldPreviewRef != null)
+                    {
+                        _previewRef = null;
+                        oldPreviewRef.WaitForZeroActiveLeases(1000);
+                        oldPreviewRef.ReleaseOwner();
+                    }
                     GC.Collect();
 
-                    RecognitionPipeline pipeline;
-                    if (old != null) pipeline = old;
+                    RefCounted<RecognitionPipeline> pipelineRef;
+                    if (oldPipelineRef != null) pipelineRef = oldPipelineRef;
                     else
                     {
                         var recognizer = RecognizerFactory.Create(model, _paths.ModelsDir, threads, cfg.RecognitionLanguage);
                         var vad = new VadSegmenter(ModelCatalog.VadPath(_paths.ModelsDir));
-                        pipeline = new RecognitionPipeline(recognizer, vad, BuildPostProcessor())
+                        var newPipe = new RecognitionPipeline(recognizer, vad, BuildPostProcessor())
                         {
                             AudioPreprocessEnabled = cfg.AudioPreprocessEnabled,
                         };
+                        pipelineRef = new RefCounted<RecognitionPipeline>(newPipe, p =>
+                        {
+                            p.UpdatePolisher(null, new PipelinePolishConfig { Enabled = false });
+                            p.Recognizer.Dispose();
+                            p.Vad.Dispose();
+                        });
                         _loadedLanguage = cfg.RecognitionLanguage;
                         // 预热：首次推理有额外初始化开销，放在后台做掉
                         var warm = SelfTestAudio();
                         if (warm != null) recognizer.Recognize(warm[..Math.Min(warm.Length, 16000 * 2)], Array.Empty<string>());
                     }
-                    if (gen != _loadGeneration) { pipeline.Recognizer.Dispose(); pipeline.Vad.Dispose(); oldPolisher?.Dispose(); return; }
+                    var pipeline = pipelineRef.Value;
+                    if (gen != _loadGeneration)
+                    {
+                        if (oldPipelineRef == null) pipelineRef.ReleaseOwner();
+                        return;
+                    }
                     // v2.2.0 / v2.3.0 轻量 GTCRN 神经语音降噪器（~524 KB，仅加载一次，录音期全时在线降噪）
                     _denoiser ??= SpeechDenoiser.TryCreate(_paths.ModelsDir, numThreads: 1);
                     pipeline.AudioPreprocessEnabled = cfg.AudioPreprocessEnabled;
@@ -355,41 +378,45 @@ public sealed class AppController : IDisposable
                     pipeline.UpdateDenoiser(_denoiser);
                     pipeline.UpdateSpeakerGuard(_speakerGuard, cfg.SpeakerLockThreshold);
                     pipeline.UpdateCandidatePool(_learned.ActiveTerms);
-                    _pipeline = pipeline;
+                    _pipelineRef = pipelineRef;
                     Log.Info($"模型已加载 {model.Id} 语言 {cfg.RecognitionLanguage} ASR线程 {threads} 降噪={(_denoiser != null ? "在线GTCRN" : "STFT")} 抗干扰={cfg.NoiseSuppressionMode} 用时 {sw.Elapsed.TotalSeconds:F1}s 内存 {Hardware.PrivateBytes() / 1048576}MB");
 
                     // M2/v2.4.0 离线本地轻度润色（CPU FlashAttn + 独立显卡自动 Vulkan 加速 + 安全回退）
-                    ITextPolisher? activePolisher = oldPolisher;
-                    if (activePolisher == null && polishTarget != null)
+                    RefCounted<ITextPolisher>? activePolisherRef = oldPolisherRef;
+                    if (activePolisherRef == null && polishTarget != null)
                     {
                         try
                         {
                             var swP = Stopwatch.StartNew();
                             var gpuPref = LlamaTextPolisher.ParseGpuPreference(cfg.GpuAcceleration);
                             var lp = new LlamaTextPolisher(polishTarget, _paths.ModelsDir, polishThreads, gpuPref);
-                            activePolisher = lp;
+                            activePolisherRef = new RefCounted<ITextPolisher>(lp, p => p.Dispose());
                             _loadedGpuMode = cfg.GpuAcceleration;
                             var skipNote = lp.SkippedIntegratedGpu != null ? $" (已跳过共享核显 {lp.SkippedIntegratedGpu} 防降速)" : "";
                             Log.Info($"润色模型已加载 {polishTarget.Id} 后端={lp.ComputeBackend}{skipNote} 用时 {swP.Elapsed.TotalSeconds:F1}s 内存 {Hardware.PrivateBytes() / 1048576}MB");
                         }
                         catch (Exception e) { Log.Error("润色模型加载失败，回退纯规则整理", e); }
                     }
-                    if (activePolisher != null && cfg.PolishEnabled == "auto")
+                    if (activePolisherRef != null && cfg.PolishEnabled == "auto")
                     {
                         long memAfterPolish = Hardware.PrivateBytes();
-                        double memLimitMb = SelfTest.PolishMemoryLimitMb(model.Id, activePolisher.Model.Id);
+                        double memLimitMb = SelfTest.PolishMemoryLimitMb(model.Id, activePolisherRef.Value.Model.Id);
                         if (memAfterPolish > memLimitMb * 1024 * 1024)
                         {
                             // FR-50：叠加内存超限时自动关闭轻度润色，回退纯规则整理
-                            Log.Warn($"叠加润色模型 {activePolisher.Model.Id} 后内存 {memAfterPolish / 1048576}MB 超过上限 {memLimitMb:F0}MB，自动关闭轻度润色");
-                            activePolisher.Dispose();
-                            activePolisher = null;
+                            Log.Warn($"叠加润色模型 {activePolisherRef.Value.Model.Id} 后内存 {memAfterPolish / 1048576}MB 超过上限 {memLimitMb:F0}MB，自动关闭轻度润色");
+                            activePolisherRef.ReleaseOwner();
+                            activePolisherRef = null;
                             _config.Update(c => { c.AutoPolish = false; c.AutoPolishModel = null; });
                         }
                     }
-                    if (gen != _loadGeneration) { activePolisher?.Dispose(); return; }
-                    _polisher = activePolisher;
-                    pipeline.UpdatePolisher(activePolisher, BuildPolishConfig(cfg, activePolisher != null));
+                    if (gen != _loadGeneration)
+                    {
+                        if (activePolisherRef != oldPolisherRef) activePolisherRef?.ReleaseOwner();
+                        return;
+                    }
+                    _polisherRef = activePolisherRef;
+                    pipeline.UpdatePolisher(activePolisherRef?.Value, BuildPolishConfig(cfg, activePolisherRef != null));
 
                     // M2 实时预览（FR-37 / FR-50：若开启润色后叠加预览超过内存上限，优先关闭预览释放内存）
                     var pm = ResolvePreview(cfg);
@@ -399,7 +426,7 @@ public sealed class AppController : IDisposable
                         {
                             var p = new StreamingPreview(pm, _paths.ModelsDir, 2);
                             long mem = Hardware.PrivateBytes();
-                            double previewMemLimitMb = activePolisher != null ? SelfTest.PolishMemoryLimitMb(model.Id, activePolisher.Model.Id) : SelfTest.MaxMemoryMb;
+                            double previewMemLimitMb = activePolisherRef != null ? SelfTest.PolishMemoryLimitMb(model.Id, activePolisherRef.Value.Model.Id) : SelfTest.MaxMemoryMb;
                             if (mem > previewMemLimitMb * 1024 * 1024)
                             {
                                 Log.Warn($"加载预览模型后内存 {mem / 1048576}MB 超过上限 {previewMemLimitMb:F0}MB，关闭预览");
@@ -408,7 +435,7 @@ public sealed class AppController : IDisposable
                             }
                             else
                             {
-                                _preview = p;
+                                _previewRef = new RefCounted<StreamingPreview>(p, sp => sp.Dispose());
                                 Log.Info($"预览模型已加载 {pm.Id} 内存 {mem / 1048576}MB");
                             }
                         }
@@ -425,7 +452,7 @@ public sealed class AppController : IDisposable
                     if (gen == _loadGeneration)
                     {
                         _loading = false;
-                        Ui(() => _tray.SetState(_hotkey.Paused ? TrayState.Paused : _pipeline != null ? TrayState.Normal : TrayState.Error));
+                        Ui(() => _tray?.SetState(_hotkey.Paused ? TrayState.Paused : _pipeline != null ? TrayState.Normal : TrayState.Error));
                     }
                 }
             }
@@ -437,7 +464,8 @@ public sealed class AppController : IDisposable
     {
         if (_selfTestAudio != null) return _selfTestAudio;
         var f = SelfTestWavPath;
-        try { if (File.Exists(f)) _selfTestAudio = WavFile.Read16k(f); } catch { }
+        try { if (File.Exists(f)) _selfTestAudio = WavFile.Read16k(f); }
+        catch (Exception ex) { Log.Debug($"读取自检音频失败: {ex.GetType().Name}"); }
         return _selfTestAudio;
     }
 
@@ -505,7 +533,7 @@ public sealed class AppController : IDisposable
                              (_polisher != null && c.EffectivePolishThreads != _polisher.NumThreads) ||
                              (_polisher != null && !string.Equals(_loadedGpuMode, c.GpuAcceleration, StringComparison.OrdinalIgnoreCase));
         if ((modelChanged || previewChanged || polishChanged) && !_loading) ReloadModels();
-        Ui(() => _tray.UpdateTooltip());
+        Ui(() => _tray?.UpdateTooltip());
     }
 
     // ================= 快捷键与录音（控制线程） =================
@@ -522,7 +550,7 @@ public sealed class AppController : IDisposable
     private void TryControl(Action a)
     {
         try { if (!_control.IsAddingCompleted) _control.Add(a); }
-        catch (InvalidOperationException) { }
+        catch (InvalidOperationException) { /* 退出时队列已关闭 */ }
     }
 
     private void OnHotkey(HotkeyEvent e)
@@ -534,85 +562,107 @@ public sealed class AppController : IDisposable
                 break;
             case HotkeyEvent.TapReleased:
                 // 按住不到 300ms：误触，不输出任何文字
-                if (_recording && !_continuous) CancelRecording(silent: true);
+                if (_state.IsRecording && !_state.IsContinuous) CancelRecording(silent: true);
                 break;
             case HotkeyEvent.HoldReleased:
-                if (_recording && !_continuous) EndRecording();
+                if (_state.IsRecording && !_state.IsContinuous) EndRecording();
                 break;
             case HotkeyEvent.ContinuousStart:
-                if (_recording) CancelRecording(silent: true);
+                if (_state.IsRecording) CancelRecording(silent: true);
                 BeginRecording(continuous: true);
                 break;
             case HotkeyEvent.ContinuousStop:
-                if (_recording && _continuous) EndRecording();
+                if (_state.IsContinuous) EndRecording();
                 break;
             case HotkeyEvent.Cancel:
-                if (_recording) CancelRecording(silent: false);
+                if (_state.IsRecording) CancelRecording(silent: false);
                 break;
             case HotkeyEvent.CopyRawDraft:
-                if (!_recording && HasLastRuleDraft) CopyLastRuleDraft();
+                if (!_state.IsRecording && HasLastRuleDraft) CopyLastRuleDraft();
                 break;
         }
     }
 
     private void BeginRecording(bool continuous)
     {
-        if (_pipeline == null)
+        var pipeRef = _pipelineRef;
+        RefCounted<RecognitionPipeline>.Lease pipeLease = default;
+        if (pipeRef == null || !pipeRef.TryAcquire(out pipeLease))
         {
+            // 启动失败时必须同步回滚 HotkeyPoller 免按状态，避免下次按键被误当作 ContinuousStop 吞掉
+            _hotkey.RecordingActive = false;
+            if (continuous) _hotkey.ResetState();
             var msg = _loadError ?? Strings.LoadingModel;
-            Ui(() => _float.ShowMessage(msg, _loadError != null, 2000));
+            Ui(() => _float?.ShowMessage(msg, _loadError != null, 2000));
             return;
         }
         // FR-08 每次录音前检查麦克风
         var st = _mic.Start();
         if (st != MicStatus.Ok)
         {
+            pipeLease.Dispose();
+            _hotkey.RecordingActive = false;
+            if (continuous) _hotkey.ResetState();
             ShowMicError(st);
             return;
         }
-        _recording = true;
-        _continuous = continuous;
-        _hotkey.RecordingActive = true;
-        int session = ++_recordSession;
+        RefCounted<ITextPolisher>.Lease polLease = default;
+        _polisherRef?.TryAcquire(out polLease);
+        RefCounted<StreamingPreview>.Lease prevLease = default;
+        _previewRef?.TryAcquire(out prevLease);
 
-        bool liveStarted = TryStartStreamingLive(continuous);
+        ReleaseActiveSessionLeases();
+        _activePipelineLease = pipeLease;
+        _activePolisherLease = polLease;
+        _activePreviewLease = prevLease;
+
+        int session = _state.Begin(continuous);
+        _hotkey.RecordingActive = true;
+
+        var pipeline = pipeLease.Value;
+        bool liveStarted = TryStartStreamingLive(continuous, pipeline, prevLease.IsValid ? prevLease.Value : null);
         if (!liveStarted)
         {
             var cfg = _config.Effective;
             int micGen = _mic.Generation;
-            var pipeline = _pipeline;
-            if (pipeline != null)
-            {
-                _liveFrontEnd = _liveFrontEndHost.StartSession(
-                    cfg.EffectiveNoiseSuppressionMode,
-                    cfg.AudioPreprocessEnabled,
-                    _denoiser,
-                    pipeline.Vad,
-                    _speakerGuard.IsActive ? _speakerGuard.CalibratedSpeechRms : 0f,
-                    level => _float.SetLevel(level),
-                    from => _mic.ReadFrom(micGen, from));
-            }
-            StartIncremental();
-            StartContextRead();
-            var preview = _preview;
-            if (preview != null) _previewQueue.Add(Array.Empty<float>()); // 开始标记
+            _liveFrontEnd = _liveFrontEndHost.StartSession(
+                cfg.EffectiveNoiseSuppressionMode,
+                cfg.AudioPreprocessEnabled,
+                _denoiser,
+                pipeline.Vad,
+                _speakerGuard.IsActive ? _speakerGuard.CalibratedSpeechRms : 0f,
+                level => _float?.SetLevel(level),
+                from => _mic.ReadFrom(micGen, from));
+            StartIncremental(pipeline);
+            StartContextRead(pipeline);
+            if (_preview != null) _previewQueue.Add(Array.Empty<float>()); // 开始标记
         }
         else
         {
-            StartContextRead();
+            StartContextRead(pipeline);
         }
-        Ui(() => _float.ShowListening(continuous ? Strings.ContinuousListening : Strings.Listening, showLevel: true, interactiveHandsFree: continuous));
+        Ui(() => _float?.ShowListening(continuous ? Strings.ContinuousListening : Strings.Listening, showLevel: true, interactiveHandsFree: continuous));
         _maxTimer?.Dispose();
         int maxSec = continuous ? MaxContinuousSeconds : MaxHoldSeconds;
         _maxTimer = new Timer(_ => TryControl(() =>
         {
-            if (_recording && _recordSession == session)
+            if (_state.IsActiveSession(session))
             {
                 Log.Info(continuous ? "连续输入达到 5 分钟，自动结束" : "按住超过 60 秒，自动结束");
                 EndRecording();
                 _hotkey.ResetState();
             }
         }), null, maxSec * 1000, Timeout.Infinite);
+    }
+
+    private void ReleaseActiveSessionLeases()
+    {
+        var p = _activePipelineLease; _activePipelineLease = default;
+        var pol = _activePolisherLease; _activePolisherLease = default;
+        var prev = _activePreviewLease; _activePreviewLease = default;
+        prev.Dispose();
+        pol.Dispose();
+        p.Dispose();
     }
 
     private void ShowMicError(MicStatus st)
@@ -624,7 +674,7 @@ public sealed class AppController : IDisposable
             _ => (Strings.MicOpenFailed, 3000),
         };
         Log.Warn($"麦克风不可用: {st}");
-        Ui(() => _float.ShowMessage(msg, true, ms));
+        Ui(() => _float?.ShowMessage(msg, true, ms));
     }
 
     private void EndRecording()
@@ -637,9 +687,7 @@ public sealed class AppController : IDisposable
         int tailMs = frontEnd?.SuggestedTailMs ?? MicrophoneCapture.TailMs;
         var audio = _mic.Stop(tailMs);
         long released = Stopwatch.GetTimestamp();
-        bool wasContinuous = _continuous;
-        _recording = false;
-        _continuous = false;
+        _state.TryEnd(out bool wasContinuous);
         _hotkey.RecordingActive = false;
         var live = _streamingLive;
         _streamingLive = null;
@@ -650,6 +698,9 @@ public sealed class AppController : IDisposable
         _incremental = null;
         var ctxTask = _contextTask;
         _contextTask = null;
+        var pipeLease = _activePipelineLease; _activePipelineLease = default;
+        var polLease = _activePolisherLease; _activePolisherLease = default;
+        var prevLease = _activePreviewLease; _activePreviewLease = default;
         // 被隐私设置挡住时 Windows 会送来全零的音频
         if (audio.Length > 0 && audio.All(v => v == 0f) && MicrophoneCapture.IsPrivacyDenied())
         {
@@ -657,12 +708,15 @@ public sealed class AppController : IDisposable
             frontEnd?.Dispose();
             live?.Dispose();
             liveSink?.Dispose();
+            prevLease.Dispose();
+            polLease.Dispose();
+            pipeLease.Dispose();
             ShowMicError(MicStatus.PrivacyDenied);
             return;
         }
         Interlocked.Increment(ref _pendingJobs);
-        Ui(() => _float.ShowRecognizing());
-        _jobs.Add(new Job(audio, released, wasContinuous, inc, ctxTask, live, liveSink, frontEnd));
+        Ui(() => _float?.ShowRecognizing());
+        _jobs.Add(new Job(audio, released, wasContinuous, inc, ctxTask, live, liveSink, frontEnd, pipeLease, polLease, prevLease));
     }
 
     private void CancelRecording(bool silent)
@@ -672,26 +726,39 @@ public sealed class AppController : IDisposable
         _mic.Cancel();
         var frontEnd = _liveFrontEnd;
         _liveFrontEnd = null;
-        frontEnd?.Cancel();
-        if (frontEnd != null) Task.Run(() => { try { frontEnd.Dispose(); } catch { } });
-        _incremental?.Cancel();   // 正在识别的那一段在后台跑完后丢弃
+        var inc = _incremental;
         _incremental = null;
         var live = _streamingLive;
         _streamingLive = null;
         var liveSink = _streamingSink;
         _streamingSink = null;
-        if (live != null)
+        var pipeLease = _activePipelineLease; _activePipelineLease = default;
+        var polLease = _activePolisherLease; _activePolisherLease = default;
+        var prevLease = _activePreviewLease; _activePreviewLease = default;
+
+        frontEnd?.Cancel();
+        inc?.Cancel();
+        live?.Cancel();
+        // 在后台按顺序排空并销毁会话，再归还原生模型租约，确保正在跑的后台推理绝不被 UAF
+        if (frontEnd != null || inc != null || live != null || pipeLease.IsValid || polLease.IsValid || prevLease.IsValid)
         {
-            live.Cancel();
-            Task.Run(() => { try { live.Dispose(); } catch { } try { liveSink?.Dispose(); } catch { } });
+            Task.Run(() =>
+            {
+                try { frontEnd?.Dispose(); } catch (Exception ex) { Log.Debug($"取消清理 frontEnd 异常: {ex.GetType().Name}"); }
+                try { inc?.Dispose(); } catch (Exception ex) { Log.Debug($"取消清理 incremental 异常: {ex.GetType().Name}"); }
+                try { live?.Dispose(); } catch (Exception ex) { Log.Debug($"取消清理 streamingLive 异常: {ex.GetType().Name}"); }
+                try { liveSink?.Dispose(); } catch (Exception ex) { Log.Debug($"取消清理 streamingSink 异常: {ex.GetType().Name}"); }
+                prevLease.Dispose();
+                polLease.Dispose();
+                pipeLease.Dispose();
+            });
         }
         _contextTask = null;
-        _recording = false;
-        _continuous = false;
+        _state.Cancel();
         _hotkey.RecordingActive = false;
         if (live == null && _preview != null) _previewQueue.Add(null);
-        if (Volatile.Read(ref _pendingJobs) == 0) Ui(() => _float.HideNow());
-        else Ui(() => _float.ShowRecognizing());
+        if (Volatile.Read(ref _pendingJobs) == 0) Ui(() => _float?.HideNow());
+        else Ui(() => _float?.ShowRecognizing());
         if (!silent) Log.Info("用户取消录音");
     }
 
@@ -705,11 +772,11 @@ public sealed class AppController : IDisposable
         }
         else
         {
-            _float.SetLevel(level);
+            _float?.SetLevel(level);
         }
-        if (_streamingLive == null && _preview != null && _recording && !_previewQueue.IsAddingCompleted)
+        if (_streamingLive == null && _preview != null && _state.IsRecording && !_previewQueue.IsAddingCompleted)
         {
-            try { _previewQueue.Add(samples); } catch (InvalidOperationException) { }
+            try { _previewQueue.Add(samples); } catch (InvalidOperationException) { /* 退出时队列已关闭 */ }
         }
     }
 
@@ -725,23 +792,27 @@ public sealed class AppController : IDisposable
         {
             try
             {
-                var p = _preview;
-                if (p == null) { active = false; continue; }
-                if (item == null) { if (active) p.End(); active = false; pending.Clear(); pendingSamples = 0; continue; }
-                if (item.Length == 0) { p.Begin(); active = true; pending.Clear(); pendingSamples = 0; lastUpdate = Stopwatch.GetTimestamp(); continue; }
-                if (!active) continue;
-                pending.Add(item);
-                pendingSamples += item.Length;
-                // 积累约 200ms 或队列已空时解码一次，保证更新间隔 ≤ 300ms
-                double sinceMs = Stopwatch.GetElapsedTime(lastUpdate).TotalMilliseconds;
-                if (pendingSamples >= 3200 || (_previewQueue.Count == 0 && sinceMs >= 150))
+                var pRef = _previewRef;
+                if (pRef == null || !pRef.TryAcquire(out var pLease)) { active = false; continue; }
+                using (pLease)
                 {
-                    var chunk = AudioUtil.Concat(pending);
-                    pending.Clear();
-                    pendingSamples = 0;
-                    var text = p.Accept(chunk);
-                    lastUpdate = Stopwatch.GetTimestamp();
-                    Ui(() => _float.SetPreview(text));
+                    var p = pLease.Value;
+                    if (item == null) { if (active) p.End(); active = false; pending.Clear(); pendingSamples = 0; continue; }
+                    if (item.Length == 0) { p.Begin(); active = true; pending.Clear(); pendingSamples = 0; lastUpdate = Stopwatch.GetTimestamp(); continue; }
+                    if (!active) continue;
+                    pending.Add(item);
+                    pendingSamples += item.Length;
+                    // 积累约 200ms 或队列已空时解码一次，保证更新间隔 ≤ 300ms
+                    double sinceMs = Stopwatch.GetElapsedTime(lastUpdate).TotalMilliseconds;
+                    if (pendingSamples >= 3200 || (_previewQueue.Count == 0 && sinceMs >= 150))
+                    {
+                        var chunk = AudioUtil.Concat(pending);
+                        pending.Clear();
+                        pendingSamples = 0;
+                        var text = p.Accept(chunk);
+                        lastUpdate = Stopwatch.GetTimestamp();
+                        Ui(() => _float?.SetPreview(text));
+                    }
                 }
             }
             catch (Exception e) { Log.Error("实时预览出错", e); active = false; }
@@ -758,23 +829,27 @@ public sealed class AppController : IDisposable
             catch (Exception e)
             {
                 Log.Error("处理识别任务异常", e);
-                Ui(() => _float.ShowMessage(Strings.RecognitionFailed, true));
+                Ui(() => _float?.ShowMessage(Strings.RecognitionFailed, true));
             }
-            finally { Interlocked.Decrement(ref _pendingJobs); }
+            finally
+            {
+                job.PreviewLease.Dispose();
+                job.PolisherLease.Dispose();
+                job.PipelineLease.Dispose();
+                Interlocked.Decrement(ref _pendingJobs);
+            }
         }
     }
 
     /// <summary>v2.1.0 启动免按模式流式实时上屏会话（方案一意群零回删 / 方案二双轨五重安全锁）。</summary>
-    private bool TryStartStreamingLive(bool continuous)
+    private bool TryStartStreamingLive(bool continuous, RecognitionPipeline pipeline, StreamingPreview? preview)
     {
-        var pipeline = _pipeline;
-        if (pipeline == null) return false;
         var cfg = _config.Effective;
         var fg = ForegroundWindow.Get();
         var track = StreamingSafetyPolicy.ResolveTrack(
             cfg.EffectiveStreamingInputMode,
             isContinuousMode: continuous,
-            hasStreamingModel: _preview != null,
+            hasStreamingModel: preview != null,
             hasInputFocus: fg.HasInputFocus,
             isElevatedTarget: fg.IsElevated,
             processName: fg.ProcessName);
@@ -788,7 +863,7 @@ public sealed class AppController : IDisposable
             var scene = AppSceneClassifier.Classify(fg.ProcessName);
             var live = new StreamingLiveSession(
                 pipeline,
-                track == EffectiveStreamingTrack.DualTrack ? _preview : null,
+                track == EffectiveStreamingTrack.DualTrack ? preview : null,
                 sink,
                 from => _mic.ReadFrom(gen, from),
                 anchor,
@@ -811,12 +886,11 @@ public sealed class AppController : IDisposable
     }
 
     /// <summary>开始边说边识别（控制线程调用）。模型未就绪或已关闭时不启动，松开后照常整段识别。</summary>
-    private void StartIncremental()
+    private void StartIncremental(RecognitionPipeline pipeline)
     {
         _incremental?.Cancel();
         _incremental = null;
-        var pipeline = _pipeline;
-        if (pipeline == null || !_config.Effective.IncrementalRecognition) return;
+        if (!_config.Effective.IncrementalRecognition) return;
         int gen = _mic.Generation;
         var frontEnd = _liveFrontEnd;
         bool useDenoisedStream = frontEnd?.IsOnlineDenoising == true;
@@ -834,7 +908,7 @@ public sealed class AppController : IDisposable
             inc.SegmentCommitted += previewText =>
             {
                 if (_preview == null)
-                    Ui(() => { if (_recording) _float.SetPreview(previewText); });
+                    Ui(() => { if (_state.IsRecording) _float?.SetPreview(previewText); });
             };
             inc.Start();
             _incremental = inc;
@@ -843,13 +917,13 @@ public sealed class AppController : IDisposable
     }
 
     /// <summary>按下快捷键时在后台读取光标前文字并与同应用纯内存跨句会话记忆去重合并（限时 300ms）。</summary>
-    private void StartContextRead()
+    private void StartContextRead(RecognitionPipeline pipeline)
     {
         _contextTask = null;
-        var pipeline = _pipeline;
-        if (pipeline == null || !pipeline.SupportsContext || !_config.Effective.ContextFromCursor) return;
+        if (!pipeline.SupportsContext || !_config.Effective.ContextFromCursor) return;
         string proc = "";
-        try { proc = ForegroundWindow.Get().ProcessName ?? ""; } catch { }
+        try { proc = ForegroundWindow.Get().ProcessName ?? ""; }
+        catch (Exception ex) { Log.Debug($"读取前台进程名异常: {ex.GetType().Name}"); }
         var task = CaretContext.ReadAsync(LlamaTextPolisher.MaxPolisherContextChars, 300)
             .ContinueWith(t =>
             {
@@ -866,19 +940,19 @@ public sealed class AppController : IDisposable
     private static string WaitContext(Task<string>? t)
     {
         try { return t != null && t.Wait(400) ? t.Result : ""; }
-        catch { return ""; }
+        catch (Exception ex) { Log.Debug($"等待光标上文超时或异常: {ex.GetType().Name}"); return ""; }
     }
 
     private void ProcessJob(Job job)
     {
-        var pipeline = _pipeline;
+        var pipeline = job.PipelineLease.IsValid ? job.PipelineLease.Value : _pipeline;
         if (pipeline == null)
         {
             job.Session?.Dispose();
             job.LiveFrontEnd?.Dispose();
             job.StreamingLive?.Dispose();
             job.StreamingSink?.Dispose();
-            Ui(() => _float.ShowMessage(Strings.LoadingModel));
+            Ui(() => _float?.ShowMessage(Strings.LoadingModel));
             return;
         }
 
@@ -908,7 +982,7 @@ public sealed class AppController : IDisposable
         }
 
         RecognitionResult r;
-        Action onPolishing = () => Ui(() => { if (!_recording) _float.ShowPolishing(); });
+        Action onPolishing = () => Ui(() => { if (!_state.IsRecording) _float?.ShowPolishing(); });
         var context = WaitContext(job.Context);
         var sceneTarget = ForegroundWindow.Get();
         var scene = AppSceneClassifier.Classify(sceneTarget.ProcessName);
@@ -934,17 +1008,17 @@ public sealed class AppController : IDisposable
             r = pipeline.Process(effectiveAudio, _cts.Token, context, onPolishing, scene, alreadyOnlineDenoised, preDenoiseFloor);
         }
         LastResult = r;
-        bool othersActive() => _recording || Volatile.Read(ref _pendingJobs) > 1;
+        bool othersActive() => _state.IsRecording || Volatile.Read(ref _pendingJobs) > 1;
         switch (r.Status)
         {
             case RecognitionStatus.NoSpeech:
                 Log.Info(r.RejectedBySpeaker
                     ? $"非本人语音已拦截 音频 {r.AudioSeconds:F1}s 过滤段={r.FilteredChunks}"
                     : $"没有人声 音频 {r.AudioSeconds:F1}s 过滤段={r.FilteredChunks}");
-                if (!othersActive()) Ui(() => _float.ShowMessage(r.RejectedBySpeaker ? Strings.SpeakerRejected : Strings.NoSpeech, false, 1500));
+                if (!othersActive()) Ui(() => _float?.ShowMessage(r.RejectedBySpeaker ? Strings.SpeakerRejected : Strings.NoSpeech, false, 1500));
                 return;
             case RecognitionStatus.Failed:
-                Ui(() => _float.ShowMessage(Strings.RecognitionFailed, true));
+                Ui(() => _float?.ShowMessage(Strings.RecognitionFailed, true));
                 return;
             case RecognitionStatus.Cancelled:
                 return;
@@ -969,19 +1043,19 @@ public sealed class AppController : IDisposable
         switch (outcome)
         {
             case InsertOutcome.Inserted:
-                if (!othersActive()) Ui(() => { if (!_recording) _float.HideNow(); });
+                if (!othersActive()) Ui(() => { if (!_state.IsRecording) _float?.HideNow(); });
                 break;
             case InsertOutcome.CopiedNoFocus:
-                Ui(() => _float.ShowMessage(Strings.Copied));
+                Ui(() => _float?.ShowMessage(Strings.Copied));
                 break;
             case InsertOutcome.CopiedElevated:
-                Ui(() => _float.ShowMessage(Strings.ElevatedTarget, false, 4000));
+                Ui(() => _float?.ShowMessage(Strings.ElevatedTarget, false, 4000));
                 break;
             case InsertOutcome.CopiedFailed:
-                Ui(() => _float.ShowMessage(Strings.InsertFailedCopied, false, 3000));
+                Ui(() => _float?.ShowMessage(Strings.InsertFailedCopied, false, 3000));
                 break;
             default:
-                Ui(() => _float.ShowMessage(Strings.RecognitionFailed, true));
+                Ui(() => _float?.ShowMessage(Strings.RecognitionFailed, true));
                 break;
         }
     }
@@ -1013,12 +1087,12 @@ public sealed class AppController : IDisposable
         };
         double latency = Stopwatch.GetElapsedTime(job.ReleasedTicks).TotalMilliseconds;
         LastLatencyMs = latency;
-        bool othersActive() => _recording || Volatile.Read(ref _pendingJobs) > 1;
+        bool othersActive() => _state.IsRecording || Volatile.Read(ref _pendingJobs) > 1;
 
         if (sr.Status == RecognitionStatus.NoSpeech && !sr.AnyEmittedLive)
         {
             Log.Info($"流式会话没有人声 音频 {sr.AudioSeconds:F1}s");
-            if (!othersActive()) Ui(() => _float.ShowMessage(Strings.NoSpeech, false, 1500));
+            if (!othersActive()) Ui(() => _float?.ShowMessage(Strings.NoSpeech, false, 1500));
             return;
         }
 
@@ -1042,19 +1116,19 @@ public sealed class AppController : IDisposable
         switch (outcome)
         {
             case InsertOutcome.Inserted:
-                if (!othersActive()) Ui(() => { if (!_recording) _float.HideNow(); });
+                if (!othersActive()) Ui(() => { if (!_state.IsRecording) _float?.HideNow(); });
                 break;
             case InsertOutcome.CopiedNoFocus:
-                Ui(() => _float.ShowMessage(Strings.Copied));
+                Ui(() => _float?.ShowMessage(Strings.Copied));
                 break;
             case InsertOutcome.CopiedElevated:
-                Ui(() => _float.ShowMessage(Strings.ElevatedTarget, false, 4000));
+                Ui(() => _float?.ShowMessage(Strings.ElevatedTarget, false, 4000));
                 break;
             case InsertOutcome.CopiedFailed:
-                Ui(() => _float.ShowMessage(Strings.InsertFailedCopied, false, 3000));
+                Ui(() => _float?.ShowMessage(Strings.InsertFailedCopied, false, 3000));
                 break;
             default:
-                Ui(() => _float.ShowMessage(Strings.RecognitionFailed, true));
+                Ui(() => _float?.ShowMessage(Strings.RecognitionFailed, true));
                 break;
         }
     }
@@ -1109,10 +1183,10 @@ public sealed class AppController : IDisposable
         if (paused)
         {
             _sessionCtx.Clear();
-            TryControl(() => { if (_recording) CancelRecording(silent: true); });
+            TryControl(() => { if (_state.IsRecording) CancelRecording(silent: true); });
         }
         Log.Info(paused ? "已暂停" : "已恢复");
-        _tray.SetState(paused ? TrayState.Paused : _pipeline != null ? TrayState.Normal : _loading ? TrayState.Loading : TrayState.Error);
+        _tray?.SetState(paused ? TrayState.Paused : _pipeline != null ? TrayState.Normal : _loading ? TrayState.Loading : TrayState.Error);
     }
 
     private SettingsWindow? _settings;
@@ -1159,12 +1233,12 @@ public sealed class AppController : IDisposable
         var draft = _lastRuleDraft;
         if (string.IsNullOrEmpty(draft))
         {
-            Ui(() => _float.ShowMessage(Strings.RawDraftEmpty, false, 1500));
+            Ui(() => _float?.ShowMessage(Strings.RawDraftEmpty, false, 1500));
             return false;
         }
-        bool ok = _inserter.Clipboard.SetText(draft, excludeFromHistory: true);
+        bool ok = _inserter.CopyTextAndCancelRestore(draft, excludeFromHistory: true);
         Log.Info(ok ? "已复制最近一次未润色原稿" : "复制最近一次未润色原稿失败");
-        Ui(() => _float.ShowMessage(ok ? Strings.RawDraftCopied : Strings.RecognitionFailed, !ok, 1800));
+        Ui(() => _float?.ShowMessage(ok ? Strings.RawDraftCopied : Strings.RecognitionFailed, !ok, 1800));
         return ok;
     }
 
@@ -1176,9 +1250,9 @@ public sealed class AppController : IDisposable
         var (replaced, count, _) = PronounReplacer.ReplaceWithCount(src, targetPronoun);
         if (count == 0) return false;
         _lastFinalText = replaced;
-        bool ok = _inserter.Clipboard.SetText(replaced, excludeFromHistory: true);
+        bool ok = _inserter.CopyTextAndCancelRestore(replaced, excludeFromHistory: true);
         Log.Info($"已批量替换最近一句第三人称代词 count={count}");
-        Ui(() => _float.ShowMessage(ok ? $"已全部改为“{targetPronoun}”并复制（共 {count} 处），按 Ctrl+V 粘贴" : Strings.RecognitionFailed, !ok, 2000));
+        Ui(() => _float?.ShowMessage(ok ? $"已全部改为“{targetPronoun}”并复制（共 {count} 处），按 Ctrl+V 粘贴" : Strings.RecognitionFailed, !ok, 2000));
         return ok;
     }
 
@@ -1187,7 +1261,7 @@ public sealed class AppController : IDisposable
     {
         if (string.IsNullOrEmpty(corrected)) return false;
         _lastFinalText = corrected;
-        return _inserter.Clipboard.SetText(corrected, excludeFromHistory: true);
+        return _inserter.CopyTextAndCancelRestore(corrected, excludeFromHistory: true);
     }
 
     public void Exit()
@@ -1198,7 +1272,8 @@ public sealed class AppController : IDisposable
 
     public void Ui(Action a)
     {
-        try { _app.Dispatcher.BeginInvoke(a); } catch { }
+        try { _app.Dispatcher.BeginInvoke(a); }
+        catch (Exception ex) { Log.Debug($"Dispatcher 投递忽略: {ex.GetType().Name}"); }
     }
 
     public void Dispose()
@@ -1208,28 +1283,50 @@ public sealed class AppController : IDisposable
             _lastRuleDraft = null; // FR-51：退出清零
             _lastFinalText = null; // v1.7.0 G-04：退出清零
             _sessionCtx.Clear();   // v2.0.0：纯内存跨句记忆退出清零
+            // 1. 停止新输入事件并取消在途会话
+            _hotkey.Dispose();
             _cts.Cancel();
+            _maxTimer?.Dispose();
+            _maxTimer = null;
             _liveFrontEnd?.Cancel();
-            _liveFrontEnd?.Dispose();
             _incremental?.Cancel();
             _streamingLive?.Cancel();
-            _streamingSink?.Dispose();
-            _hotkey.Dispose();
+            // 2. 关闭队列并等待控制/识别/预览线程有序退出，避免仍在 C++ 推理时释放句柄
             _control.CompleteAdding();
             _jobs.CompleteAdding();
             _previewQueue.CompleteAdding();
+            JoinQuietly(_controlThread, 1500);
+            JoinQuietly(_workerThread, 2500);
+            JoinQuietly(_previewThread, 1000);
+            // 3. 清理在途会话并归还活动租约
+            _liveFrontEnd?.Dispose();
+            _incremental?.Dispose();
+            _streamingLive?.Dispose();
+            _streamingSink?.Dispose();
+            ReleaseActiveSessionLeases();
+            // 4. 释放控制器持有的模型引用（若有极端超时未退线程，由引用计数兜底延迟释放）
+            var prevRef = _previewRef; _previewRef = null; prevRef?.ReleaseOwner();
+            var polRef = _polisherRef; _polisherRef = null; polRef?.ReleaseOwner();
+            var pipeRef = _pipelineRef; _pipelineRef = null; pipeRef?.ReleaseOwner();
+            // 5. 释放外围设备与服务
             _mic.Dispose();
             _lexicon.Dispose();
             _tray?.Dispose();
             _inserter.Dispose();
             _liveFrontEndHost.Dispose();
-            _preview?.Dispose();
-            _polisher?.Dispose();
             _denoiser?.Dispose();
             _speakerGuard.Dispose();
-            _pipeline?.Recognizer.Dispose();
-            _pipeline?.Vad.Dispose();
         }
         catch (Exception e) { Log.Error("退出清理异常", e); }
+    }
+
+    private static void JoinQuietly(Thread t, int timeoutMs)
+    {
+        try
+        {
+            if (t.IsAlive && Thread.CurrentThread != t)
+                t.Join(timeoutMs);
+        }
+        catch (Exception ex) { Log.Debug($"等待线程 {t.Name} 退出异常: {ex.GetType().Name}"); }
     }
 }

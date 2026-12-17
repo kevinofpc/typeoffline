@@ -1,0 +1,33 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{yml,yaml,json,xml,wxl,html,css,csproj,props,targets}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+# 保留高价值的可靠性、资源释放、P/Invoke 安全与可空分析器告警（CA1001/CA1806/CA1869/CA2000/CA2101/CA2201/CA2213/CS86xx）；
+# 关闭对中文桌面工程产生大量噪声的纯风格/区域文化提示，确保 CI 维持 0 警告门禁。
+dotnet_diagnostic.CA1305.severity = none
+dotnet_diagnostic.CA1310.severity = none
+dotnet_diagnostic.CA1512.severity = none
+dotnet_diagnostic.CA1068.severity = none
+dotnet_diagnostic.CA1707.severity = none
+dotnet_diagnostic.CA1805.severity = none
+dotnet_diagnostic.CA1822.severity = none
+dotnet_diagnostic.CA1838.severity = none
+dotnet_diagnostic.CA1859.severity = none
+dotnet_diagnostic.CA1861.severity = none
+dotnet_diagnostic.CA1863.severity = none
+dotnet_diagnostic.CA1865.severity = none
+dotnet_diagnostic.CA1866.severity = none
+dotnet_diagnostic.CA1870.severity = none
+dotnet_diagnostic.CA2249.severity = none

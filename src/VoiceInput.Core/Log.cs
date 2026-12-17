@@ -24,6 +24,9 @@ public static class Log
 
     public static void Info(string message) => Write("INFO", message);
     public static void Warn(string message) => Write("WARN", message);
+    /// <summary>仅输出到调试通道（不落盘、不记录语音原文），用于清理路径等低噪诊断。</summary>
+    public static void Debug(string message) =>
+        System.Diagnostics.Debug.WriteLine($"[DEBUG] [T{Environment.CurrentManagedThreadId}] {message}");
 
     public static void Error(string message, Exception? ex = null) =>
         Write("ERROR", ex == null ? message : $"{message}: {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");

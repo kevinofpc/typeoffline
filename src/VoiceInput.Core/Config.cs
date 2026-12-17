@@ -240,6 +240,38 @@ public sealed class ConfigService
         Effective = Merge(User, Policy);
     }
 
+    private static readonly Lazy<HashSet<string>> LazyKnownConfigKeys = new(() =>
+    {
+        var obj = JsonSerializer.SerializeToNode(new AppConfig(), JsonOptions)?.AsObject();
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (obj != null)
+        {
+            foreach (var kv in obj) set.Add(kv.Key);
+        }
+        return set;
+    });
+
+    /// <summary>所有合法的 AppConfig JSON 字段名集合（大小写不敏感），用于校验企业 policy.json 防静默拼写错误。</summary>
+    public static IReadOnlySet<string> KnownConfigKeys => LazyKnownConfigKeys.Value;
+
+    /// <summary>校验管理员策略文件中的 locked 与 values 键名，返回所有未知/拼错键的诊断列表。</summary>
+    public static IReadOnlyList<string> ValidatePolicy(PolicyConfig policy)
+    {
+        var warnings = new List<string>();
+        var known = KnownConfigKeys;
+        foreach (var k in policy.Locked)
+        {
+            if (string.IsNullOrWhiteSpace(k) || !known.Contains(k))
+                warnings.Add($"policy.locked 包含未知配置键: '{k}'");
+        }
+        foreach (var kv in policy.Values)
+        {
+            if (!known.Contains(kv.Key))
+                warnings.Add($"policy.values 包含未知配置键: '{kv.Key}'");
+        }
+        return warnings;
+    }
+
     public static PolicyConfig LoadPolicy(string file)
     {
         if (!File.Exists(file)) return new PolicyConfig();
@@ -249,6 +281,8 @@ public sealed class ConfigService
             p.Locked ??= new();
             p.Values ??= new();
             if (p.LexiconSyncMinutes <= 0) p.LexiconSyncMinutes = 10;
+            foreach (var warn in ValidatePolicy(p))
+                Log.Warn($"策略配置诊断: {warn}");
             return p;
         }
         catch (Exception e)

@@ -24,6 +24,14 @@ namespace Xunit
         public MemberDataAttribute(string memberName) => MemberName = memberName;
     }
 
+    [AttributeUsage(AttributeTargets.Class | AttributeTargets.Method, AllowMultiple = true)]
+    public sealed class TraitAttribute : Attribute
+    {
+        public string Name { get; }
+        public string Value { get; }
+        public TraitAttribute(string name, string value) { Name = name; Value = value; }
+    }
+
     public sealed class XunitException : Exception { public XunitException(string m) : base(m) { } }
 
     public static class Assert
@@ -76,17 +84,23 @@ namespace Xunit
         public static int Run(Assembly asm, string[] args)
         {
             string? filter = args.FirstOrDefault(a => !a.StartsWith("--"));
+            var includeTraits = ParseTraits(args, "--trait=");
+            var excludeTraits = ParseTraits(args, "--exclude-trait=");
             int pass = 0, fail = 0, skip = 0;
             var failures = new List<string>();
             var sw = Stopwatch.StartNew();
             foreach (var type in asm.GetTypes().Where(t => t.IsClass && !t.IsAbstract).OrderBy(t => t.FullName))
             {
+                var classTraits = type.GetCustomAttributes<TraitAttribute>().ToList();
                 foreach (var m in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static).OrderBy(m => m.Name))
                 {
                     var fact = m.GetCustomAttribute<FactAttribute>();
                     if (fact == null) continue;
                     string baseName = type.Name + "." + m.Name;
                     if (filter != null && !baseName.Contains(filter, StringComparison.OrdinalIgnoreCase)) continue;
+                    var traits = classTraits.Concat(m.GetCustomAttributes<TraitAttribute>()).ToList();
+                    if (includeTraits.Count > 0 && !includeTraits.All(req => traits.Any(t => Matches(t, req)))) continue;
+                    if (excludeTraits.Count > 0 && excludeTraits.Any(ex => traits.Any(t => Matches(t, ex)))) continue;
                     var cases = new List<object?[]>();
                     if (fact is TheoryAttribute)
                     {
@@ -132,5 +146,23 @@ namespace Xunit
                 File.WriteAllText(report["--report=".Length..], $"{asm.GetName().Name}\tpass={pass}\tfail={fail}\tskip={skip}\n" + string.Join("\n", failures));
             return fail == 0 ? 0 : 1;
         }
+
+        private static List<(string Name, string Value)> ParseTraits(string[] args, string prefix)
+        {
+            var list = new List<(string, string)>();
+            foreach (var a in args)
+            {
+                if (!a.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) continue;
+                var kv = a[prefix.Length..];
+                int eq = kv.IndexOf('=');
+                if (eq > 0 && eq < kv.Length - 1)
+                    list.Add((kv[..eq].Trim(), kv[(eq + 1)..].Trim()));
+            }
+            return list;
+        }
+
+        private static bool Matches(TraitAttribute t, (string Name, string Value) spec) =>
+            string.Equals(t.Name, spec.Name, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(t.Value, spec.Value, StringComparison.OrdinalIgnoreCase);
     }
 }

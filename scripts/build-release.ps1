@@ -3,7 +3,7 @@
   在 Windows 上构建 typeoffline 自包含发布目录、免安装便携版 zip、WiX MSI 安装包与 WiX Burn 单文件 setup.exe（含预留代码签名步骤）。
 
 .PARAMETER Version
-  发布版本号，默认 1.3.0。
+  发布版本号，默认 2.4.0。
 
 .PARAMETER Edition
   模型打包范围：

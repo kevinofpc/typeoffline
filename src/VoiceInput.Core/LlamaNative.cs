@@ -111,7 +111,7 @@ internal static unsafe class LlamaNative
     [DllImport(GgmlDll, CallingConvention = CallingConvention.Cdecl)]
     internal static extern void ggml_backend_load_all();
 
-    [DllImport(GgmlDll, CallingConvention = CallingConvention.Cdecl)]
+    [DllImport(GgmlDll, CallingConvention = CallingConvention.Cdecl, BestFitMapping = false, ThrowOnUnmappableChar = true)]
     internal static extern void ggml_backend_load_all_from_path([MarshalAs(UnmanagedType.LPUTF8Str)] string dirPath);
 
     [DllImport(GgmlDll, CallingConvention = CallingConvention.Cdecl)]
@@ -156,7 +156,7 @@ internal static unsafe class LlamaNative
     [DllImport(LlamaDll, CallingConvention = CallingConvention.Cdecl)]
     internal static extern LlamaContextParams llama_context_default_params();
 
-    [DllImport(LlamaDll, CallingConvention = CallingConvention.Cdecl)]
+    [DllImport(LlamaDll, CallingConvention = CallingConvention.Cdecl, BestFitMapping = false, ThrowOnUnmappableChar = true)]
     internal static extern IntPtr llama_model_load_from_file(
         [MarshalAs(UnmanagedType.LPUTF8Str)] string pathModel,
         LlamaModelParams @params);
