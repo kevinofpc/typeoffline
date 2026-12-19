@@ -1328,11 +1328,17 @@ public sealed class FakePolisher : ITextPolisher
 
 public class PolishCoreTests
 {
-    [Fact] // FR-45 验证 llama.cpp b12921 C ABI 结构体尺寸与默认参数
+    [Fact] // FR-45 验证 llama.cpp b12921 C ABI 结构体尺寸（纯托管，无原生 DLL 依赖，直接进 CI）
     public void FR45_LlamaAbiStructSizes()
     {
         Assert.Equal(80, System.Runtime.InteropServices.Marshal.SizeOf<LlamaNative.LlamaModelParams>());
         Assert.Equal(176, System.Runtime.InteropServices.Marshal.SizeOf<LlamaNative.LlamaContextParams>());
+    }
+
+    [Trait("Category", "SlowModel")]
+    [Fact] // FR-45 验证原生 llama.dll 默认参数调用（依赖本地 native/win-x64/llama.dll）
+    public void FR45_LlamaNativeDefaultParams()
+    {
         LlamaNative.EnsureInitialized();
         var mp = LlamaNative.llama_model_default_params();
         var cp = LlamaNative.llama_context_default_params();
