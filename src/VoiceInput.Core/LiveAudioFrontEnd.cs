@@ -268,14 +268,16 @@ public sealed class LiveAudioFrontEndSession : IDisposable
     public void SignalDataAvailable()
     {
         if (_finished || _cancelled) return;
-        try { _pullSignal?.Set(); } catch (ObjectDisposedException) { }
+        try { _pullSignal?.Set(); }
+        catch (ObjectDisposedException) { /* 关闭竞态：拉流信号已释放 */ }
     }
 
     /// <summary>推流模式下投递新音频块（供测试或无共享缓冲场景使用）。</summary>
     public void Enqueue(float[] rawSamples)
     {
         if (rawSamples == null || rawSamples.Length == 0 || _finished || _cancelled || _pushQueue == null) return;
-        try { _pushQueue.Add(rawSamples); } catch (InvalidOperationException) { }
+        try { _pushQueue.Add(rawSamples); }
+        catch (InvalidOperationException) { /* 关闭竞态：推流队列已标记 CompleteAdding */ }
     }
 
     /// <summary>读取当前已实时降噪完成的音频切片（供说话期后台预识别直接复用，0 重复降噪）。</summary>
@@ -432,7 +434,8 @@ public sealed class LiveAudioFrontEndSession : IDisposable
         var sw = Stopwatch.StartNew();
         _finished = true;
         _pushQueue?.CompleteAdding();
-        try { _pullSignal?.Set(); } catch (ObjectDisposedException) { }
+        try { _pullSignal?.Set(); }
+        catch (ObjectDisposedException) { /* 关闭竞态：拉流信号已释放 */ }
         if (_thread.IsAlive && Thread.CurrentThread != _thread)
             _thread.Join(1500);
 
@@ -496,7 +499,8 @@ public sealed class LiveAudioFrontEndSession : IDisposable
         _cancelled = true;
         _finished = true;
         _pushQueue?.CompleteAdding();
-        try { _pullSignal?.Set(); } catch (ObjectDisposedException) { }
+        try { _pullSignal?.Set(); }
+        catch (ObjectDisposedException) { /* 关闭竞态：拉流信号已释放 */ }
     }
 
     public void Dispose()

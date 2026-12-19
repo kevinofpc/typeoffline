@@ -183,7 +183,7 @@ public sealed class StreamingLiveSession : IDisposable
                     TickSegmentDirect(cur, ct);
             }
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException) { /* 正常取消退出 */ }
         catch (Exception e)
         {
             Log.Warn($"流式上屏后台循环异常，已安全冻结实时写入: {e.GetType().Name}");
@@ -773,7 +773,8 @@ public sealed class StreamingLiveSession : IDisposable
         _cts.Cancel();
         if (_thread.IsAlive && Thread.CurrentThread != _thread) _thread.Join(2000);
         _streamingPreview?.End();
-        try { _onlineDenoiser?.Dispose(); } catch { }
+        try { _onlineDenoiser?.Dispose(); }
+        catch (Exception ex) { Log.Debug($"StreamingLiveSession denoiser dispose: {ex.GetType().Name}"); }
         _onlineDenoiser = null;
         _cts.Dispose();
     }

@@ -35,7 +35,7 @@
 ### R-01：现代卡片式设置中心重构（纯语音输入极简版）
 
 #### 1. 现状问题
-- 当前 [SettingsWindow.cs](file:///d:/workspace/typeoffline/src/VoiceInput.App/SettingsWindow.cs) 为传统 Win32 风格两列表单，15 个控件线性堆叠，核心“快捷键 / 麦克风 / 润色开关”与低频项（线程数、句末句号、上屏方式）视觉权重相同；
+- 当前 [SettingsWindow.cs](../../src/VoiceInput.App/SettingsWindow.cs) 为传统 Win32 风格两列表单，15 个控件线性堆叠，核心“快捷键 / 麦克风 / 润色开关”与低频项（线程数、句末句号、上屏方式）视觉权重相同；
 - 热词、历史记录、关于页各自独立弹窗，入口隐藏在右下角托盘右键菜单中，首次使用不够直观。
 
 #### 2. 视觉与导航方案（参考豆包视觉语言，删繁就简）
@@ -121,7 +121,7 @@
 ### R-03：长专词同韵/单字容错召回（热词引擎升级）
 
 #### 1. 问题根因
-在当前 [HotwordCorrector.cs](file:///d:/workspace/typeoffline/src/VoiceInput.Text/HotwordCorrector.cs#L150-L160) 中，滑动窗口逐字计算音节相似度时有一条一票否决：`if (s == 0) { ok = false; break; }`。
+在当前 [HotwordCorrector.cs](../../src/VoiceInput.Text/HotwordCorrector.cs#L150-L160) 中，滑动窗口逐字计算音节相似度时有一条一票否决：`if (s == 0) { ok = false; break; }`。
 - `司库`（`sī kù`）与 `私募`（`sī mù`）首字完全同音、尾字同韵母同声调（`ù`），但因 `k` 与 `m` 不属于传统模糊声母（`z/zh`、`n/l`、`f/h`），导致 `SyllableSimilarity("ku4", "mu4") = 0`；
 - 即使用户把 8 字长词 `司库国资监管平台` 加进个人热词，7 个字完全一模一样，仍会被第 2 个字的 `s == 0` 直接否决！
 

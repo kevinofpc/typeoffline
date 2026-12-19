@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 typeoffline 高精度中文语音纠错 & 轻度润色 SFT/LoRA 数据集生成器（纯 Python 3 标准库，零外部依赖）。
 
@@ -20,11 +19,9 @@ from __future__ import annotations
 import argparse
 import collections
 import json
-import os
 import random
 import re
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Set, Tuple
 
 from finance_industry_corpus import (
     BANKING_GENERAL_SENTENCES,
@@ -52,7 +49,7 @@ INITIALS = (
     "g", "k", "h", "j", "q", "x", "r", "z", "c", "s", "y", "w",
 )
 
-FUZZY_INITIAL_SWAPS: Dict[str, List[str]] = {
+FUZZY_INITIAL_SWAPS: dict[str, list[str]] = {
     "z": ["zh"], "zh": ["z"],
     "c": ["ch"], "ch": ["c"],
     "s": ["sh"], "sh": ["s"],
@@ -64,7 +61,7 @@ FUZZY_INITIAL_SWAPS: Dict[str, List[str]] = {
     "j": ["q", "x"], "q": ["j", "x"], "x": ["j", "q"],
 }
 
-FUZZY_FINAL_SWAPS: Dict[str, List[str]] = {
+FUZZY_FINAL_SWAPS: dict[str, list[str]] = {
     "an": ["ang"], "ang": ["an"],
     "en": ["eng"], "eng": ["en"],
     "in": ["ing"], "ing": ["in"],
@@ -77,7 +74,7 @@ FUZZY_FINAL_SWAPS: Dict[str, List[str]] = {
 }
 
 
-def split_syllable(syl_no_tone: str) -> Tuple[str, str]:
+def split_syllable(syl_no_tone: str) -> tuple[str, str]:
     for ini in INITIALS:
         if syl_no_tone.startswith(ini):
             return ini, syl_no_tone[len(ini):]
@@ -88,8 +85,8 @@ class PhoneticEngine:
     """基于仓库内置拼音表与高频词表构建真实 ASR 音近错字引擎。"""
 
     def __init__(self, pinyin_path: Path, words_path: Path):
-        self.char_freq: Dict[str, int] = collections.Counter()
-        self.common_words: Set[str] = set()
+        self.char_freq: dict[str, int] = collections.Counter()
+        self.common_words: set[str] = set()
         with words_path.open("r", encoding="utf-8") as f:
             for line in f:
                 w = line.strip()
@@ -101,10 +98,10 @@ class PhoneticEngine:
                         self.char_freq[ch] += 1
 
         # 仅保留在常用词表中高频出现过的日常汉字作为 ASR 混淆候选（避免生成偏僻字噪声）
-        self.common_chars: Set[str] = {ch for ch, cnt in self.char_freq.items() if cnt >= 15}
-        self.char_to_pinyins: Dict[str, List[str]] = {}
-        self.tone_to_chars: Dict[str, List[str]] = collections.defaultdict(list)
-        self.base_to_chars: Dict[str, List[str]] = collections.defaultdict(list)
+        self.common_chars: set[str] = {ch for ch, cnt in self.char_freq.items() if cnt >= 15}
+        self.char_to_pinyins: dict[str, list[str]] = {}
+        self.tone_to_chars: dict[str, list[str]] = collections.defaultdict(list)
+        self.base_to_chars: dict[str, list[str]] = collections.defaultdict(list)
 
         with pinyin_path.open("r", encoding="utf-8") as f:
             for line in f:
@@ -118,7 +115,7 @@ class PhoneticEngine:
                 self.char_to_pinyins[ch] = readings
                 if ch not in self.common_chars:
                     continue
-                seen_base: Set[str] = set()
+                seen_base: set[str] = set()
                 for r in readings:
                     self.tone_to_chars[r].append(ch)
                     base = r[:-1] if r[-1].isdigit() else r
@@ -131,11 +128,11 @@ class PhoneticEngine:
             for k in d:
                 d[k].sort(key=lambda c: self.char_freq[c], reverse=True)
 
-    def homophone_candidates(self, ch: str, same_tone_first: bool = True, limit: int = 12) -> List[str]:
+    def homophone_candidates(self, ch: str, same_tone_first: bool = True, limit: int = 12) -> list[str]:
         readings = self.char_to_pinyins.get(ch)
         if not readings:
             return []
-        cands: List[str] = []
+        cands: list[str] = []
         seen = {ch}
         if same_tone_first:
             for r in readings:
@@ -151,16 +148,16 @@ class PhoneticEngine:
                     cands.append(c)
         return cands[:limit]
 
-    def fuzzy_candidates(self, ch: str, limit: int = 12) -> List[str]:
+    def fuzzy_candidates(self, ch: str, limit: int = 12) -> list[str]:
         readings = self.char_to_pinyins.get(ch)
         if not readings:
             return []
-        cands: List[str] = []
+        cands: list[str] = []
         seen = {ch}
         for r in readings:
             base = r[:-1] if r[-1].isdigit() else r
             ini, fin = split_syllable(base)
-            alt_bases: List[str] = []
+            alt_bases: list[str] = []
             for ai in FUZZY_INITIAL_SWAPS.get(ini, []):
                 alt_bases.append(ai + fin)
             for af in FUZZY_FINAL_SWAPS.get(fin, []):
@@ -172,7 +169,7 @@ class PhoneticEngine:
                         cands.append(c)
         return cands[:limit]
 
-    def corrupt_word(self, word: str, rng: random.Random, mode: str = "homophone") -> Optional[str]:
+    def corrupt_word(self, word: str, rng: random.Random, mode: str = "homophone") -> str | None:
         """对词内 1 个汉字注入同音或模糊音错字，并避开改后仍是合法常用词的歧义情况。"""
         cjk_indices = [i for i, c in enumerate(word) if "\u4e00" <= c <= "\u9fff"]
         if not cjk_indices:
@@ -190,7 +187,7 @@ class PhoneticEngine:
             # 偏向词频靠前的常见错字（更贴近真实 ASR 解码输出）
             weights = [max(1, len(cands) - k) for k in range(len(cands))]
             ordered = []
-            pool = list(zip(cands, weights))
+            pool = list(zip(cands, weights, strict=True))
             while pool:
                 pick = rng.choices([p[0] for p in pool], weights=[p[1] for p in pool], k=1)[0]
                 ordered.append(pick)
@@ -208,7 +205,7 @@ class PhoneticEngine:
 # 1. 多音字语境锁定语料（32 组高频多音字，覆盖职场/政务/IT/财务/日常）
 #    格式: (正确词, 错误同音/误读写法, [完整自然例句（含正确词）])
 # ==============================================================================
-POLYPHONE_GROUPS: List[Tuple[str, List[str], List[str]]] = [
+POLYPHONE_GROUPS: list[tuple[str, list[str], list[str]]] = [
     ("银行", ["银航", "银杭"], [
         "请出纳今天中午前去{w}柜台把回单和流水单打回来。",
         "这笔工程款已经通过{w}基本户划转到施工方账户了。",
@@ -377,7 +374,7 @@ POLYPHONE_GROUPS: List[Tuple[str, List[str], List[str]]] = [
 # ==============================================================================
 # 2. 中国高频地名与区域语境库（刻意避开测试集中的合肥/深圳/蚌埠，确保零泄漏）
 # ==============================================================================
-GEO_PLACES: List[Tuple[str, List[str], str]] = [
+GEO_PLACES: list[tuple[str, list[str], str]] = [
     ("芜湖", ["无湖", "吴湖"], "华东片区的汽车零部件供应链基地主要集中在{w}和周边园区。"),
     ("宣城", ["宣成", "选城"], "下周二先去{w}分公司巡检设备，下午再驱车返回省城。"),
     ("亳州", ["毫州", "博州"], "中药材产地溯源项目一期已经在{w}交易市场上线试运行。"),
@@ -440,7 +437,7 @@ GEO_PLACES: List[Tuple[str, List[str], str]] = [
 # 3. 职场/IT/财务/法务/工程 高频专词与模糊音混淆词库
 #    刻意避开 corpus/homophone/cases.json 中被测原词（如 会议室/邮箱/报告/升级/协议/核对/滞后/推进/合肥/深圳/键值缓存/内存/抵扣/竞争性谈判/防火墙/行动/主从复制）
 # ==============================================================================
-DOMAIN_TERMS: List[Tuple[str, List[str], List[str]]] = [
+DOMAIN_TERMS: list[tuple[str, list[str], list[str]]] = [
     ("负载均衡", ["负栽均衡", "付载均衡", "负载军衡"], [
         "网关前面已经挂了两台{w}设备，单节点宕机不会影响业务访问。",
         "大促压测前要检查{w}的健康检查间隔和后端权重配置。",
@@ -634,7 +631,7 @@ DOMAIN_TERMS: List[Tuple[str, List[str], List[str]]] = [
 # ==============================================================================
 # 4. 通用高频中文职场/生活语境句库（供同音引擎与模糊音引擎动态合成 1–3 处真实错字）
 # ==============================================================================
-GENERAL_CLEAN_SENTENCES: List[Tuple[str, List[str]]] = [
+GENERAL_CLEAN_SENTENCES: list[tuple[str, list[str]]] = [
     ("麻烦你把下周部门例会的议程提前整理好发到群里。", ["部门", "例会", "议程", "整理"]),
     ("这个方案的整体框架没问题，就是实施周期安排得有点紧。", ["方案", "框架", "实施", "周期", "安排"]),
     ("请各业务线在周四下班前把本月经营预测表报给财务部。", ["业务", "预测", "财务"]),
@@ -701,7 +698,7 @@ GENERAL_CLEAN_SENTENCES: List[Tuple[str, List[str]]] = [
 # ==============================================================================
 # 5. 光标前文 <ctx> 消歧语料（教模型借 <ctx> 选词，且绝不复述 <ctx>）
 # ==============================================================================
-CONTEXT_DISAMBIG_CASES: List[Tuple[str, str, str]] = [
+CONTEXT_DISAMBIG_CASES: list[tuple[str, str, str]] = [
     ("关于江西省赣南地区稀土产业调研安排，本次拟前往", "周三上午先到干州考察工业园区再赴瑞金座谈", "周三上午先到赣州考察工业园区，再赴瑞金座谈。"),
     ("浙江省浙西化工新材料基地安全检查通知：", "下周一专家组先赴渠州高新区开展现场督导", "下周一专家组先赴衢州高新区开展现场督导。"),
     ("本次国产化信创机房改造选用欧拉操作系统和达梦数据库，", "请运维团队提前做好容灾备分与主备切换演练", "请运维团队提前做好容灾备份与主备切换演练。"),
@@ -739,7 +736,7 @@ CONTEXT_DISAMBIG_CASES: List[Tuple[str, str, str]] = [
 # 6. 零改动 / 抗意译 / 抗扩写保真样本（保护简称、问句、数字、否定极性、短句）
 #    直接训练模型“无错不改、不扩写简称、不回答问句、不改数字”
 # ==============================================================================
-ZERO_EDIT_SENTENCES: List[Tuple[str, str]] = [
+ZERO_EDIT_SENTENCES: list[tuple[str, str]] = [
     # 简称保护（严禁把专票→专用发票、人资部→人力资源部、等保三级→等级保护三级 等）
     ("请财务核对一下专票和普票的税率与开票抬头", "请财务核对一下专票和普票的税率与开票抬头。"),
     ("新员工报到后请先去人资部提交入职材料", "新员工报到后请先去人资部提交入职材料。"),
@@ -820,9 +817,9 @@ def strip_punct(text: str) -> str:
     return re.sub(r"[，。！？、；：,.!?;:\s]", "", text)
 
 
-def load_blocked_sentences() -> Set[str]:
+def load_blocked_sentences() -> set[str]:
     """加载所有既有评测集与金融财资留出 30 句原句，保证 100% 零泄漏。"""
-    blocked: Set[str] = set()
+    blocked: set[str] = set()
     for p in (HOMOPHONE_BENCH_PATH, POLISH_BENCH_PATH):
         if not p.exists():
             continue
@@ -840,7 +837,7 @@ def load_blocked_sentences() -> Set[str]:
     return blocked
 
 
-def make_chat_sample(raw: str, target: str, category: str, ctx: str = "") -> Dict:
+def make_chat_sample(raw: str, target: str, category: str, ctx: str = "") -> dict:
     user_content = f"<ctx>{ctx}</ctx>\n{raw}" if ctx else raw
     return {
         "category": category,
@@ -865,7 +862,7 @@ def asr_drop_punct(sentence: str, rng: random.Random) -> str:
     return sentence
 
 
-def generate_self_correction(rng: random.Random, engine: PhoneticEngine) -> Tuple[str, str]:
+def generate_self_correction(rng: random.Random, engine: PhoneticEngine) -> tuple[str, str]:
     lead = rng.choice(LEAD_FILLERS)
     cue = rng.choice(SELF_CORRECTION_CUES)
     kind = rng.randrange(6)
@@ -910,7 +907,7 @@ def generate_self_correction(rng: random.Random, engine: PhoneticEngine) -> Tupl
     return raw, tgt
 
 
-def generate_verbose_filler(rng: random.Random, engine: PhoneticEngine) -> Tuple[str, str]:
+def generate_verbose_filler(rng: random.Random, engine: PhoneticEngine) -> tuple[str, str]:
     clean, words = rng.choice(GENERAL_CLEAN_SENTENCES)
     lead = rng.choice(["嗯那个", "就是说", "呃我这边觉得呢", "然后呢", "怎么说呢就是", "那个啥"])
     # 在句中注入轻微口吃或口头禅
@@ -930,7 +927,7 @@ def generate_verbose_filler(rng: random.Random, engine: PhoneticEngine) -> Tuple
     return raw, clean
 
 
-def build_datasets(out_dir: Path, train_size: int, val_size: int, seed: int) -> Dict:
+def build_datasets(out_dir: Path, train_size: int, val_size: int, seed: int) -> dict:
     rng = random.Random(seed)
     engine = PhoneticEngine(PINYIN_PATH, WORDS_PATH)
     blocked = load_blocked_sentences()
@@ -939,11 +936,11 @@ def build_datasets(out_dir: Path, train_size: int, val_size: int, seed: int) -> 
     # A. 先独立构造 100 句全新留出评测集 test_100.json（绝不进入 train/val！）
     # ------------------------------------------------------------------
     # 固定切分：抽取一部分地名/专词/多音字/上下文模板专门留给 test_100 或确保句式独立
-    test_100: List[Dict] = []
-    test_norm_set: Set[str] = set()
+    test_100: list[dict] = []
+    test_norm_set: set[str] = set()
 
-    def add_test_case(cid: str, ctype: str, raw: str, expected: str, must_contain: List[str],
-                      must_not_contain: List[str], ctx: str = "") -> bool:
+    def add_test_case(cid: str, ctype: str, raw: str, expected: str, must_contain: list[str],
+                      must_not_contain: list[str], ctx: str = "") -> bool:
         nr = strip_punct(raw)
         ne = strip_punct(expected)
         if nr in blocked or ne in blocked or nr in test_norm_set or ne in test_norm_set:
@@ -1072,8 +1069,8 @@ def build_datasets(out_dir: Path, train_size: int, val_size: int, seed: int) -> 
                 s = s[:-1] + "，" + suf
         return s
 
-    samples_by_cat: Dict[str, List[Dict]] = collections.defaultdict(list)
-    seen_keys: Set[Tuple[str, str]] = set()
+    samples_by_cat: dict[str, list[dict]] = collections.defaultdict(list)
+    seen_keys: set[tuple[str, str]] = set()
 
     def try_add(cat: str, raw: str, target: str, ctx: str = "") -> bool:
         nr = strip_punct(raw)
@@ -1307,10 +1304,10 @@ def build_datasets(out_dir: Path, train_size: int, val_size: int, seed: int) -> 
         fill_category(cat, q, producers[cat])
 
     # 按类别分层切分 train / val
-    train_rows: List[Dict] = []
-    val_rows: List[Dict] = []
+    train_rows: list[dict] = []
+    val_rows: list[dict] = []
     val_ratio = val_size / float(total_needed)
-    for cat, rows in samples_by_cat.items():
+    for _cat, rows in samples_by_cat.items():
         rng.shuffle(rows)
         n_val = max(1, int(round(len(rows) * val_ratio)))
         val_rows.extend(rows[:n_val])

@@ -43,7 +43,7 @@
 ```powershell
 dotnet build typeoffline.sln -c Release -p:UseSharedCompilation=false -m:1 -nologo
 ```
-> 若本机使用仓库内嵌 `.tools\dotnet\dotnet.exe` 且处于受限沙箱环境，需将 `DOTNET_CLI_HOME` / `USERPROFILE` / `LOCALAPPDATA` / `APPDATA` 指向 `d:\workspace\typeoffline\.tools\dotnet-home`，`NUGET_PACKAGES` 指向 `.tools\nuget-cache`。
+> 若本机使用仓库内嵌 `.tools\dotnet\dotnet.exe` 且处于受限沙箱环境，需将 `DOTNET_CLI_HOME` / `USERPROFILE` / `LOCALAPPDATA` / `APPDATA` 指向 `<repo>\.tools\dotnet-home`，`NUGET_PACKAGES` 指向 `.tools\nuget-cache`。
 
 ### 快速回归测试（`< 5s`，无模型依赖，与 GitHub Actions CI 一致）
 ```powershell

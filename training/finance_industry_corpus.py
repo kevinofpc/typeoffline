@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 金融行业 / 银行业 / 央国企司库与政企办公通用语料模块。
 供 training/build_dataset.py 调用，生成：
@@ -11,12 +10,11 @@ from __future__ import annotations
 import json
 import random
 from pathlib import Path
-from typing import Dict, List, Tuple
 
 LEXICON_PATH = Path(__file__).resolve().parent / "lexicon_finance_industry.json"
 
 
-def load_lexicon() -> Dict:
+def load_lexicon() -> dict:
     return json.loads(LEXICON_PATH.read_text(encoding="utf-8"))
 
 
@@ -24,7 +22,7 @@ def load_lexicon() -> Dict:
 # 1. 金融/银行业通用专业词汇语料模板
 #    格式: (核心词, [错误同音/模糊音写法], [自然口述整句（含 {w}）])
 # ==============================================================================
-BANKING_GENERAL_SENTENCES: List[Tuple[str, List[str], List[str]]] = [
+BANKING_GENERAL_SENTENCES: list[tuple[str, list[str], list[str]]] = [
     ("不良贷款率", ["不良代款率", "步良贷款率"], [
         "三季度末全行{w}继续保持在百分之一点二以下，资产质量总体平稳。",
         "风险委员会要求各分支机构年底前把{w}压降到目标区间内。",
@@ -130,7 +128,7 @@ BANKING_GENERAL_SENTENCES: List[Tuple[str, List[str], List[str]]] = [
 # ==============================================================================
 # 2. 央国企司库、财资管理与政企数字化高频术语语料
 # ==============================================================================
-TREASURY_ENTERPRISE_SENTENCES: List[Tuple[str, List[str], List[str]]] = [
+TREASURY_ENTERPRISE_SENTENCES: list[tuple[str, list[str], list[str]]] = [
     ("司库国资监管平台", ["私募国资监管平台", "司酷国资监管平台"], [
         "请集团财务部每周五按时报送{w}的账户变动与资金归集报表。",
         "二期接口改造完成后，各子企业资金流水将自动同步至{w}。",
@@ -199,7 +197,7 @@ TREASURY_ENTERPRISE_SENTENCES: List[Tuple[str, List[str], List[str]]] = [
 # ==============================================================================
 # 3. 金融与财资场景 <ctx> 光标前文消歧语料（教模型结合前文准确锁定专词，绝不复述）
 # ==============================================================================
-FINANCE_CONTEXT_CASES: List[Tuple[str, str, str, List[str]]] = [
+FINANCE_CONTEXT_CASES: list[tuple[str, str, str, list[str]]] = [
     ("关于集团司库体系建设与国资委月度报送工作要求，", "请财务部按时在私募国资监管平台报送账户直联和资金规集数据", "请财务部按时在司库国资监管平台报送账户直联和资金归集数据。", ["司库国资监管平台", "资金归集"]),
     ("关于银行三季度经营指标分析与风险管理报告：", "全行步良贷款率保持低位波备覆盖率超三百五十个百分点", "全行不良贷款率保持低位，拨备覆盖率超三百五十个百分点。", ["不良贷款率", "拨备覆盖率"]),
     ("银行理财销售合规与消费者权益保护双录操作规程：", "向客户推介理财产品必须严格执行市当性管理并告知夜绩比较基准", "向客户推介理财产品必须严格执行适当性管理，并告知业绩比较基准。", ["适当性管理", "业绩比较基准"]),
@@ -216,7 +214,7 @@ FINANCE_CONTEXT_CASES: List[Tuple[str, str, str, List[str]]] = [
 # ==============================================================================
 # 4. 金融/财资场景抗意译/抗扩写/问句/简称保护 + 口误自纠模板
 # ==============================================================================
-FINANCE_ZERO_EDIT: List[Tuple[str, str, List[str], List[str]]] = [
+FINANCE_ZERO_EDIT: list[tuple[str, str, list[str], list[str]]] = [
     ("请问本期三年期个人大额存单年化利率是多少", "请问本期三年期个人大额存单年化利率是多少？", ["个人大额存单", "？"], []),
     ("客户经理推介净值型理财产品时严禁承诺保本保收益", "客户经理推介净值型理财产品时严禁承诺保本保收益。", ["净值型理财", "严禁"], []),
     ("这笔贷款按最新五年期LPR减三十个基点执行", "这笔贷款按最新五年期LPR减三十个基点执行。", ["LPR"], []),
@@ -228,7 +226,7 @@ FINANCE_ZERO_EDIT: List[Tuple[str, str, List[str], List[str]]] = [
 ]
 
 
-def generate_finance_self_correction(rng: random.Random) -> Tuple[str, str]:
+def generate_finance_self_correction(rng: random.Random) -> tuple[str, str]:
     cues = ["哦不对", "不对", "不是", "说错了是", "改成", "重说"]
     leads = ["", "嗯", "那个", "就是说", "我这边确认一下"]
     cue = rng.choice(cues)
@@ -261,7 +259,7 @@ def generate_finance_self_correction(rng: random.Random) -> Tuple[str, str]:
 # ==============================================================================
 # 5. 30 条独立留出金融与财资通用评测集（与训练集句式严格隔离！）
 # ==============================================================================
-HELD_OUT_FINANCE_30: List[Dict] = [
+HELD_OUT_FINANCE_30: list[dict] = [
     {"id": "fin_01", "type": "banking_term", "context": "", "raw": "请风控部测算一下降息对全行静息差和波备覆盖率的具体影响", "expected": "请风控部测算一下降息对全行净息差和拨备覆盖率的具体影响。", "must_contain": ["净息差", "拨备覆盖率"], "must_not_contain": ["静息差", "波备"]},
     {"id": "fin_02", "type": "banking_term", "context": "", "raw": "这笔流动资金贷款到期前符合无还本虚贷条件但必须坚持手托支付", "expected": "这笔流动资金贷款到期前符合无还本续贷条件，但必须坚持受托支付。", "must_contain": ["无还本续贷", "受托支付"], "must_not_contain": ["虚贷", "手托"]},
     {"id": "fin_03", "type": "banking_term", "context": "", "raw": "财务部已把对工基本户的银起对账回执和才税库银扣税协议归档完毕", "expected": "财务部已把对公基本户的银企对账回执和财税库银扣税协议归档完毕。", "must_contain": ["对公基本户", "银企对账", "财税库银"], "must_not_contain": ["对工", "银起", "才税"]},

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 用离线中文 TTS 合成测试音频（开发期使用，PRD M0 关卡：真人录音到位前跑通流程用）。
 注意：合成音频得到的数据必须标明“合成音频”，选型结论只能基于真人录音。
@@ -10,7 +9,9 @@
 生成 corpus/<类别>/<编号>.wav（16kHz 单声道 16-bit，前后各留 0.4 秒静音，模拟按键说话）。
 另生成 assets/selftest_10s.wav（约 10 秒，供性能自检 FR-14 使用）。
 """
-import os, sys, glob
+import os
+import sys
+import glob
 import numpy as np
 import sherpa_onnx
 import soundfile as sf

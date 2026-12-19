@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 typeoffline 工程健康基线采集脚本（纯 Python 3 标准库，零外部依赖）。
 

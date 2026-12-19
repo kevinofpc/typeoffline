@@ -80,7 +80,8 @@ internal sealed class WasapiMicCapture : IDisposable
 
     private void StopAndJoin(int timeoutMs)
     {
-        try { _stopSignal.Set(); } catch { }
+        try { _stopSignal.Set(); }
+        catch (ObjectDisposedException) { /* 关闭竞态：停止信号已释放 */ }
         if (_thread.IsAlive && Thread.CurrentThread != _thread)
             _thread.Join(timeoutMs);
     }
@@ -90,8 +91,10 @@ internal sealed class WasapiMicCapture : IDisposable
         if (_disposed) return;
         _disposed = true;
         StopAndJoin(600);
-        try { _stopSignal.Dispose(); } catch { }
-        try { _readySignal.Dispose(); } catch { }
+        try { _stopSignal.Dispose(); }
+        catch (Exception ex) { Log.Debug($"WasapiMicCapture stopSignal dispose: {ex.GetType().Name}"); }
+        try { _readySignal.Dispose(); }
+        catch (Exception ex) { Log.Debug($"WasapiMicCapture readySignal dispose: {ex.GetType().Name}"); }
     }
 
     /// <summary>枚举当前处于激活状态的 WASAPI 录音设备完整名称（失败返回空表，交由 WinMM 兜底）。</summary>
@@ -125,7 +128,7 @@ internal sealed class WasapiMicCapture : IDisposable
                     }
                 }
             }
-            catch { }
+            catch (Exception ex) { Log.Debug($"WasapiMicCapture.TryListDevices fallback: {ex.GetType().Name}"); }
             finally
             {
                 SafeRelease(collection);
@@ -257,7 +260,8 @@ internal sealed class WasapiMicCapture : IDisposable
             // 停止前把驱动最后残留的半包音频排空，避免吞掉尾音
             if (started)
             {
-                try { audioClient.Stop(); } catch { }
+                try { audioClient.Stop(); }
+                catch (Exception ex) { Log.Debug($"WasapiMicCapture audioClient.Stop cleanup: {ex.GetType().Name}"); }
                 DrainRemaining(captureClient, ref pcmScratch);
             }
         }
@@ -270,13 +274,15 @@ internal sealed class WasapiMicCapture : IDisposable
             }
             else if (!_stopSignal.IsSet && !_disposed)
             {
-                try { _onError(ex); } catch { }
+                try { _onError(ex); }
+                catch (Exception ex2) { Log.Debug($"WasapiMicCapture error callback failed: {ex2.GetType().Name}"); }
             }
         }
         finally
         {
             if (fmtPtr != IntPtr.Zero) Marshal.FreeCoTaskMem(fmtPtr);
-            try { dataReadyEvent?.Dispose(); } catch { }
+            try { dataReadyEvent?.Dispose(); }
+            catch (Exception ex) { Log.Debug($"WasapiMicCapture dataReadyEvent dispose: {ex.GetType().Name}"); }
             SafeRelease(captureClient);
             SafeRelease(audioClient);
             SafeRelease(device);
@@ -312,7 +318,7 @@ internal sealed class WasapiMicCapture : IDisposable
                 if (samples != null && samples.Length > 0) _onSamples(samples);
             }
         }
-        catch { }
+        catch (Exception ex) { Log.Debug($"WasapiMicCapture.DrainRemaining stopped: {ex.GetType().Name}"); }
     }
 
     private static IMMDeviceEnumerator CreateEnumerator()
@@ -414,7 +420,8 @@ internal sealed class WasapiMicCapture : IDisposable
     {
         if (comObj != null)
         {
-            try { Marshal.ReleaseComObject(comObj); } catch { }
+            try { Marshal.ReleaseComObject(comObj); }
+            catch (Exception ex) { Log.Debug($"WasapiMicCapture COM release cleanup: {ex.GetType().Name}"); }
         }
     }
 

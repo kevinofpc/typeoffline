@@ -6,13 +6,16 @@ import sys
 chars, phrases = [], []
 for line in open(sys.argv[1], encoding="utf-8"):
     p = line.rstrip("\n").split("\t")
-    if len(p) != 2: continue
+    if len(p) != 2:
+        continue
     src, targets = p[0], p[1].split(" ")
-    if len(src) != 1 or src in targets: continue
+    if len(src) != 1 or src in targets:
+        continue
     chars.append(src + "\t" + targets[0])
 for line in open(sys.argv[2], encoding="utf-8"):
     p = line.rstrip("\n").split("\t")
-    if len(p) != 2: continue
+    if len(p) != 2:
+        continue
     phrases.append(p[0] + "\t" + p[1].split(" ")[0])
 with open(sys.argv[3], "w", encoding="utf-8") as f:
     f.write("# 繁体→简体，来源 OpenCC (Apache-2.0)。格式：繁<TAB>简；先词后字\n")

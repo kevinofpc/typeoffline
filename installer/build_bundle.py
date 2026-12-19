@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 r"""
 将 WiX MSI（及同目录外置 app*.cab）封装为单文件离线安装程序 typeoffline-<版本>-setup.exe。
 
@@ -20,7 +19,6 @@ import argparse
 import glob
 import html
 import os
-import re
 import shutil
 import struct
 import subprocess
@@ -227,7 +225,7 @@ def verify_bundle(exe_path, expected_logo_png, expected_msi_name, expected_cabs,
         # 读取 manifest.xml（Burn UX CAB 中固定名为 0）
         manifest_path = os.path.join(ux_out, "0")
         assert os.path.isfile(manifest_path), "UX 容器缺少 Burn manifest（文件 0）"
-        manifest_text = open(manifest_path, "r", encoding="utf-8").read()
+        manifest_text = open(manifest_path, encoding="utf-8").read()
 
         # 校验零外链/零下载 URL（排除 XML 命名空间声明 xmlns="http://schemas.microsoft.com/wix/2008/Burn"）
         ns = {"b": "http://schemas.microsoft.com/wix/2008/Burn"}
@@ -257,7 +255,7 @@ def verify_bundle(exe_path, expected_logo_png, expected_msi_name, expected_cabs,
         assert actual_logo == expected_logo_png, "安装界面 logo.png 与 app.ico 64x64 图标不一致"
 
         assert "thm.wxl" in ux_payloads, "UX 缺少 thm.wxl"
-        wxl_text = open(os.path.join(ux_out, ux_payloads["thm.wxl"]), "r", encoding="utf-8").read()
+        wxl_text = open(os.path.join(ux_out, ux_payloads["thm.wxl"]), encoding="utf-8").read()
         assert 'Culture="zh-cn"' in wxl_text and "纯离线" in wxl_text, "UX 语言包不是预期的简体中文配置"
 
         # 校验所有安装载荷均完整内嵌在 WixAttachedContainer
@@ -282,7 +280,7 @@ def verify_bundle(exe_path, expected_logo_png, expected_msi_name, expected_cabs,
 
         # 校验 BootstrapperApplicationData.xml 中 LicenseUrl 为空（无外链弹窗）
         ba_data_path = os.path.join(ux_out, ux_payloads["BootstrapperApplicationData.xml"])
-        ba_data_text = open(ba_data_path, "r", encoding="utf-16").read()
+        ba_data_text = open(ba_data_path, encoding="utf-16").read()
         assert 'LicenseUrl=""' in ba_data_text, "BootstrapperApplicationData.xml 的 LicenseUrl 非空"
 
         print(

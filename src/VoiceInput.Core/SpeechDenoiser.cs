@@ -27,7 +27,8 @@ public sealed class SpeechDenoiser : IDisposable
             throw new FileNotFoundException("缺少神经语音降噪模型", modelPath);
         _modelPath = modelPath;
         _numThreads = Math.Clamp(numThreads, 1, 2);
-        try { OnnxRuntimeNative.EnsureInitialized(); } catch { }
+        try { OnnxRuntimeNative.EnsureInitialized(); }
+        catch (Exception ex) { Log.Debug($"SpeechDenoiser ORT pre-init skipped: {ex.GetType().Name}"); }
         var cfg = new OfflineSpeechDenoiserConfig();
         cfg.Model.Gtcrn.Model = modelPath;
         cfg.Model.NumThreads = _numThreads;

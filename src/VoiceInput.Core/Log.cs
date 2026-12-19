@@ -18,7 +18,8 @@ public static class Log
         {
             _dir = dir;
             _keepDays = keepDays;
-            try { Directory.CreateDirectory(dir); Cleanup(); } catch { }
+            try { Directory.CreateDirectory(dir); Cleanup(); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[DEBUG] Log.Init skipped: {ex.GetType().Name}"); }
         }
     }
 
@@ -54,7 +55,8 @@ public static class Log
             var name = Path.GetFileNameWithoutExtension(f);
             if (DateTime.TryParseExact(name, "yyyy-MM-dd", null, System.Globalization.DateTimeStyles.None, out var d) && d < cutoff)
             {
-                try { File.Delete(f); } catch { }
+                try { File.Delete(f); }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[DEBUG] Log.Cleanup delete skipped: {ex.GetType().Name}"); }
             }
         }
     }

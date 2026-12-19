@@ -41,9 +41,9 @@
 1. **声学与语义之间存在“1-best 信息断层”**：
    - `SenseVoice Small` 只向 1.5B 输出单一 1-best 文本，丢弃了声学置信度与候选混淆信息。
    - 后果：1.5B 无法区分“哪些字说得很清楚（应严禁乱改）”与“哪些字发音模糊/吞音/受噪声干扰（应大胆结合语境还原）”，实测中甚至出现过将正确识别的 `资产财务部` 擅自删减为 `财务部`（被 `v2.0.0` 护栏拦截回退）。
-2. **SFT v1 训练语料过窄、偏规则合成**（参见 [stats.json](file:///d:/workspace/typeoffline/training/data/stats.json)）：
+2. **SFT v1 训练语料过窄、偏规则合成**（参见 [stats.json](../../training/data/stats.json)）：
    - v1 仅使用 9,000 条基于脚本随机同音替换构造的合成语料，且 `<ctx>` 样本原文最小长度为 12 字，几乎不含“2–6 字短句 `<ctx>` 消歧、隐式改口、吞音漏字、停顿错断句、中英混输、真实 SenseVoice 混淆分布”。
-   - 后果：在未写入 [ContextualConfusableResolver.cs](file:///d:/workspace/typeoffline/src/VoiceInput.Text/ContextualConfusableResolver.cs) 的开放域新词/生僻歧义场景下，模型自主消歧能力不足；极短句必须通过规则层绕开模型 `<ctx>` 复述。
+   - 后果：在未写入 [ContextualConfusableResolver.cs](../../src/VoiceInput.Text/ContextualConfusableResolver.cs) 的开放域新词/生僻歧义场景下，模型自主消歧能力不足；极短句必须通过规则层绕开模型 `<ctx>` 复述。
 3. **两段式流水线的理论上限**：
    - 当说话人存在较重地方口音、严重吞音连读、或中英混说语音特征失真时，一旦前端非自回归 CTC（SenseVoice）输出了音节偏差较大的错字，后端纯文本 LLM 看不到原始音频波形，仅凭文字难以逆推真实发音意图。
 
@@ -57,11 +57,11 @@
 ### 2. 核心建设任务（4 大模块）
 
 #### 模块 2.1：声学不确定度 / 置信度桥接（从“盲纠错”升级为“声学-语义联合纠错”）
-- **现状基础**：[OfflineRecognizerResult.cs](file:///d:/workspace/typeoffline/third_party/SherpaOnnx/OfflineRecognizerResult.cs#L103-L122) 的底层 C 结构体 `Impl` 中已经定义了 `YsLogProbs`、`Timestamps`、`Durations` 字段，目前仅封送了 `Tokens`、`Timestamps`、`Durations`，尚未导出 `YsLogProbs` 供上层使用。
+- **现状基础**：[OfflineRecognizerResult.cs](../../third_party/SherpaOnnx/OfflineRecognizerResult.cs#L103-L122) 的底层 C 结构体 `Impl` 中已经定义了 `YsLogProbs`、`Timestamps`、`Durations` 字段，目前仅封送了 `Tokens`、`Timestamps`、`Durations`，尚未导出 `YsLogProbs` 供上层使用。
 - **具体改造**：
-  1. **导出 token 级声学元数据**：扩展 `SherpaOnnx.OfflineRecognizerResult` 与 [Recognizers.cs](file:///d:/workspace/typeoffline/src/VoiceInput.Core/Recognizers.cs)，输出逐 token 的声学对数概率与起止时长（同步实测验证 `SenseVoice Small` 与 `SenseVoice 2025-09` 在 `sherpa-onnx` C API 下 `YsLogProbs` 的实际填充情况；若 CTC 路径未填 `YsLogProbs`，采用备选方案：基于 token 时长异常 / 相邻帧间隔 + 轻量 CTC 帧级 Top-2 置信度提取低置信区间）。
+  1. **导出 token 级声学元数据**：扩展 `SherpaOnnx.OfflineRecognizerResult` 与 [Recognizers.cs](../../src/VoiceInput.Core/Recognizers.cs)，输出逐 token 的声学对数概率与起止时长（同步实测验证 `SenseVoice Small` 与 `SenseVoice 2025-09` 在 `sherpa-onnx` C API 下 `YsLogProbs` 的实际填充情况；若 CTC 路径未填 `YsLogProbs`，采用备选方案：基于 token 时长异常 / 相邻帧间隔 + 轻量 CTC 帧级 Top-2 置信度提取低置信区间）。
   2. **构建低置信片段标注器**：对整句中置信度低于动态分位阈值、或受噪声/轻声/吞音影响的可疑词片，在送入 SFT 2.0 时通过专用轻量槽位标注（例如 `<uncertain>可疑词片</uncertain>` 或行内标记），让模型明确聚焦纠偏对象，避免误伤高置信度正确字词。
-  3. **护栏置信度联动**：升级 [PolishGuardrail.cs](file:///d:/workspace/typeoffline/src/VoiceInput.Text/PolishGuardrail.cs) 的拼音保真护栏——对低置信度标注片段放宽跨声母/模糊音/吞音补全容差，对高置信度普通字词保持严格防漂移，实现“该放的放、该守的守”。
+  3. **护栏置信度联动**：升级 [PolishGuardrail.cs](../../src/VoiceInput.Text/PolishGuardrail.cs) 的拼音保真护栏——对低置信度标注片段放宽跨声母/模糊音/吞音补全容差，对高置信度普通字词保持严格防漂移，实现“该放的放、该守的守”。
 
 #### 模块 2.2：基于真实 ASR 错误分布重构 SFT 2.0 语料并重训 1.5B 模型
 - **核心思路**：把训练语料从“9,000 条脚本合成换字”全面升级为 **25,000–35,000 条「真实 SenseVoice 跑错采集 + 多维难例定向构造 + 严格防退化负样本」混合语料库**。
@@ -81,12 +81,12 @@
 | **零误改负样本 & 红线防卫**（`zero_edit` / 问句 / 防缩略） | 4,000 | 13% | 正确句一字不改、问句绝不回答、数字/时间/极性零篡改、专词严禁擅自缩写（如 `资产财务部` 不可缩成 `财务部`） |
 
 - **训练与导出方案**：
-  - 复用现有 [train_lora.py](file:///d:/workspace/typeoffline/training/train_lora.py)（Completion-Only Loss Masking + 可选 `--mix-public` 开源中文纠错数据）与 [typeoffline_LoRA_Colab.ipynb](file:///d:/workspace/typeoffline/training/typeoffline_LoRA_Colab.ipynb)。
+  - 复用现有 [train_lora.py](../../training/train_lora.py)（Completion-Only Loss Masking + 可选 `--mix-public` 开源中文纠错数据）与 [typeoffline_LoRA_Colab.ipynb](../../training/typeoffline_LoRA_Colab.ipynb)。
   - 算力需求：单张 GPU（Colab L4/T4/A100 或本地 12GB+ 显卡），QLoRA/LoRA 3 epochs 约 **30–90 分钟**。
-  - 量化导出：复用 [export_gguf.ps1](file:///d:/workspace/typeoffline/training/export_gguf.ps1) 生成 `qwen2.5-1.5b-asr-correct-v2-q4_k_m.gguf`（~950MB），保持纯 CPU 下单句延迟与内存几乎不变。
+  - 量化导出：复用 [export_gguf.ps1](../../training/export_gguf.ps1) 生成 `qwen2.5-1.5b-asr-correct-v2-q4_k_m.gguf`（~950MB），保持纯 CPU 下单句延迟与内存几乎不变。
 
 #### 模块 2.3：建立 Bench 2.0 多维度离线评测集与自动化 A/B 验收闸门
-- 在 [VoiceInput.Bench](file:///d:/workspace/typeoffline/src/VoiceInput.Bench) 中构建 **300–500 条独立测试集**（与训练集严格零重叠，包含真实录音 + 难例文本），自动对比 `v2.0.0 (SFT v1)` 与 `v2.1.0 (SFT v2)` 六大分榜：
+- 在 [VoiceInput.Bench](../../src/VoiceInput.Bench) 中构建 **300–500 条独立测试集**（与训练集严格零重叠，包含真实录音 + 难例文本），自动对比 `v2.0.0 (SFT v1)` 与 `v2.1.0 (SFT v2)` 六大分榜：
   1. 开放域同音/多音与短句语境消歧准确率；
   2. 口音、轻声、嘈杂、吞音场景端到端 CER；
   3. 口语清理与显/隐式改口意图还原率；
@@ -100,9 +100,9 @@
   - 纯 CPU（4 核 i5）40 字中位耗时 **≤ 0.90 s**，常驻峰值内存 **≤ 1.60 GB**。
 
 #### 模块 2.4：长文跨段语境接力、协议双版本兼容与底层 ASR 择优
-1. **长文跨段语境接力**：改造 [Pipeline.cs](file:///d:/workspace/typeoffline/src/VoiceInput.Core/Pipeline.cs) 的后台预润色与超长段切块流程，将前一段已确认润色结果的尾部自动接力为下一段的 `<ctx>`，保障 20 秒以上长文口述（周报、会议纪要）的术语与代词前后一致。
-2. **v1 / v2 模型协议向后兼容**：[Polisher.cs](file:///d:/workspace/typeoffline/src/VoiceInput.Core/Polisher.cs) 自动识别 `v1` 与 `v2` 模型标识，支持低置信槽位与场景轻提示的平滑升级，同时兼容旧版 GGUF。
-3. **底层 ASR 权重 A/B 择优**：基于 Bench 2.0 真音频集实测对比 `SenseVoice Small (2024-07)`、`SenseVoice Small (2025-09)`（[Models.cs](file:///d:/workspace/typeoffline/src/VoiceInput.Core/Models.cs#L46-L50) 已预留）与 `Paraformer-zh`，仅在准确率与耗时综合净胜时替换默认声学权重。
+1. **长文跨段语境接力**：改造 [Pipeline.cs](../../src/VoiceInput.Core/Pipeline.cs) 的后台预润色与超长段切块流程，将前一段已确认润色结果的尾部自动接力为下一段的 `<ctx>`，保障 20 秒以上长文口述（周报、会议纪要）的术语与代词前后一致。
+2. **v1 / v2 模型协议向后兼容**：[Polisher.cs](../../src/VoiceInput.Core/Polisher.cs) 自动识别 `v1` 与 `v2` 模型标识，支持低置信槽位与场景轻提示的平滑升级，同时兼容旧版 GGUF。
+3. **底层 ASR 权重 A/B 择优**：基于 Bench 2.0 真音频集实测对比 `SenseVoice Small (2024-07)`、`SenseVoice Small (2025-09)`（[Models.cs](../../src/VoiceInput.Core/Models.cs#L46-L50) 已预留）与 `Paraformer-zh`，仅在准确率与耗时综合净胜时替换默认声学权重。
 
 ### 3. 阶段二风险与工作量评估
 - **预估工作量**：约 **5–8 人日**（其中数据采集与清洗 2–3 天、声学桥接与 Bench 2.0 评测 2 天、GPU LoRA 调参重训与导出 1 天、端侧集成与全量回归打包 1–2 天）。
@@ -127,12 +127,12 @@
 | **路线 A：`Qwen3-ASR` 系列（0.6B / 1.7B+）** | 端到端 Speech-LLM | **Apache-2.0（已确认）** | 0.8–1.8 GB | 项目已跑通 0.6B 接入、原生支持热词与上下文、中英混输与方言口音极强 | 0.6B 纯 CPU 较慢（RTF 偏高）；更大参数版需实测 Vulkan/DirectML 加速后的真实响应延迟 |
 | **路线 B：开源 `SenseVoice / Whisper Encoder + Qwen2.5-1.5B/3B` 端到端适配** | 音频编码器 + 投影层 + 自有 SFT LLM | Apache-2.0 / 商用可控 | 1.3–2.4 GB | 可与本项目 SFT 2.0 的办公/金融语料深度对齐，自主可控度最高 | 需自行完成多模态对齐微调与 `llama.cpp` / ONNX 双段推理编排，研发成本最高 |
 | **路线 C：`Qwen2-Audio / Qwen2.5-Omni` 轻量化蒸馏版** | 多模态端到端 Audio-LLM | 需按具体发布权重核验许可 | 2.0–4.0 GB | 语义推理与口语意图理解上限最高 | 参数规模与显存占用大，多数轻薄办公本难以承载 |
-| **参照基准：`Fun-ASR-Nano`** | 端到端语音模型 | **许可口径不统一，暂禁进商用包** | ~0.9 GB | 仅作内部精度上限参照（[Models.cs](file:///d:/workspace/typeoffline/src/VoiceInput.Core/Models.cs#L58-L62)） | 商用合规风险，除非官方明确 Apache-2.0 否则绝不发布 |
+| **参照基准：`Fun-ASR-Nano`** | 端到端语音模型 | **许可口径不统一，暂禁进商用包** | ~0.9 GB | 仅作内部精度上限参照（[Models.cs](../../src/VoiceInput.Core/Models.cs#L58-L62)） | 商用合规风险，除非官方明确 Apache-2.0 否则绝不发布 |
 
 > **选型原则**：优先推进 **Apache-2.0 明确合规** 且已有现成开源推理生态支持的路线（优先评估路线 A 扩展与路线 B）。
 
 #### 模块 3.2：硬件分级自适应运行引擎（三档架构，老机不掉队）
-扩展现有 [SelfTest.cs](file:///d:/workspace/typeoffline/src/VoiceInput.Core/SelfTest.cs) 与 [Hardware.cs](file:///d:/workspace/typeoffline/src/VoiceInput.Core/Hardware.cs)，按终端实测能力自动分档，用户亦可在高级设置中手动切换：
+扩展现有 [SelfTest.cs](../../src/VoiceInput.Core/SelfTest.cs) 与 [Hardware.cs](../../src/VoiceInput.Core/Hardware.cs)，按终端实测能力自动分档，用户亦可在高级设置中手动切换：
 
 | 硬件分档 | 典型终端配置 | 推理引擎组合 | 加速后端 | 目标峰值内存 | 目标体验 |
 | --- | --- | --- | --- | --- | --- |
@@ -150,8 +150,8 @@
    - 保持主安装包轻量可控（~1.2 GB）；端到端大模型权重支持以独立离线扩展包（`.zip` / 指定本地目录导入）方式按需分发给高配岗位或重度语音用户，不拖累全行/全公司统一推送包体。
 
 #### 模块 3.4：端到端原生语境融合与确定性护栏保留
-- **原生上下文与热词注入**：将 [SessionContext.cs](file:///d:/workspace/typeoffline/src/VoiceInput.Core/SessionContext.cs) 的跨句记忆、前台应用场景与个人词库动态候选词直接送入端到端 Audio-LLM 的原生提示通道，实现真正的“声学特征与上下文语义双向校验”。
-- **确定性护栏绝不退场**：即便采用端到端大模型，仍保留后端 [PolishGuardrail.cs](file:///d:/workspace/typeoffline/src/VoiceInput.Text/PolishGuardrail.cs) 与强制替换规则作为最后一道确定性防线，防止端到端模型在极端静音/爆音下产生“复读机幻觉”、数字篡改或专词写偏。
+- **原生上下文与热词注入**：将 [SessionContext.cs](../../src/VoiceInput.Core/SessionContext.cs) 的跨句记忆、前台应用场景与个人词库动态候选词直接送入端到端 Audio-LLM 的原生提示通道，实现真正的“声学特征与上下文语义双向校验”。
+- **确定性护栏绝不退场**：即便采用端到端大模型，仍保留后端 [PolishGuardrail.cs](../../src/VoiceInput.Text/PolishGuardrail.cs) 与强制替换规则作为最后一道确定性防线，防止端到端模型在极端静音/爆音下产生“复读机幻觉”、数字篡改或专词写偏。
 
 ### 3. 阶段三风险与工作量评估
 - **预估工作量**：约 **3–5 人周**（含模型选型与合规核查 1 周、Vulkan/DirectML 集成与子进程防崩溃自检 1–1.5 周、分级引擎与离线扩展包机制 1 周、多硬件矩阵实测与回归验收 1–1.5 周）。

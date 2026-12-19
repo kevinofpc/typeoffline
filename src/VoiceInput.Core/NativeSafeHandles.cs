@@ -25,6 +25,13 @@ public abstract class NativeSafeHandle : SafeHandleZeroOrMinusOneIsInvalid
     }
 }
 
+/// <summary>非拥有（借用）原生指针视图：生命周期严格依附于父 <see cref="NativeSafeHandle"/>，禁止独立释放。</summary>
+internal readonly record struct BorrowedNativeView(IntPtr RawHandle)
+{
+    public static readonly BorrowedNativeView Zero = default;
+    public bool IsZero => RawHandle == IntPtr.Zero;
+}
+
 /// <summary>ONNX Runtime <c>OrtSession*</c> 安全句柄。</summary>
 internal sealed class SafeOrtSessionHandle : NativeSafeHandle
 {

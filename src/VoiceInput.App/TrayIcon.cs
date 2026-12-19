@@ -280,8 +280,9 @@ public sealed class TrayIcon : IDisposable
                 _added = false;
             }
         }
-        catch { }
-        try { _hwndSource.Dispose(); } catch { }
+        catch (Exception ex) { VoiceInput.Core.Log.Debug($"TrayIcon.Dispose notify cleanup failed: {ex.GetType().Name}"); }
+        try { _hwndSource.Dispose(); }
+        catch (Exception ex) { VoiceInput.Core.Log.Debug($"TrayIcon.Dispose hwnd cleanup failed: {ex.GetType().Name}"); }
         if (_ownNormal && _normal != IntPtr.Zero) DestroyIcon(_normal);
         if (_ownPaused && _paused != IntPtr.Zero) DestroyIcon(_paused);
         if (_ownLoading && _loadingIcon != IntPtr.Zero) DestroyIcon(_loadingIcon);

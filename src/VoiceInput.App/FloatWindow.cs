@@ -370,7 +370,8 @@ public sealed class FloatWindow : Window
     {
         if (_hwnd == IntPtr.Zero) return;
         IntPtr fgWin = IntPtr.Zero;
-        try { fgWin = ForegroundWindow.Get().Window; } catch { }
+        try { fgWin = ForegroundWindow.Get().Window; }
+        catch (Exception ex) { VoiceInput.Core.Log.Debug($"FloatWindow.Reposition foreground query failed: {ex.GetType().Name}"); }
 
         GetWindowRect(_hwnd, out var r);
         int w = Math.Max(1, r.Right - r.Left);
@@ -380,7 +381,8 @@ public sealed class FloatWindow : Window
         var area = new IntRect(rawArea.Left, rawArea.Top, rawArea.Right, rawArea.Bottom);
 
         double dpiScale = 1.0;
-        try { dpiScale = Math.Max(1.0, VisualTreeHelper.GetDpi(this).DpiScaleY); } catch { }
+        try { dpiScale = Math.Max(1.0, VisualTreeHelper.GetDpi(this).DpiScaleY); }
+        catch (Exception ex) { VoiceInput.Core.Log.Debug($"FloatWindow.Reposition DPI query failed: {ex.GetType().Name}"); }
         int bottomMarginPx = (int)Math.Round(BottomHoverDip * dpiScale);
 
         var (x, y) = FloatPositioner.ComputeBottomCenter(area, w, h, bottomMarginPx);

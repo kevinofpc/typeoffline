@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 r"""
 生成 WiX 源文件并构建 MSI（FR-40）。
 
@@ -96,7 +95,7 @@ def verify_msi(out, version, expected_file_count):
         assert "936" in cp_tokens, f"数据库代码页不是 936: {cp_tokens}"
 
         # 核对中文字段以 GBK 正常存储、无 UTF-8 乱码残留
-        utf8_marker = "已安装更新的版本。".encode("utf-8")
+        utf8_marker = "已安装更新的版本。".encode()
         gbk_marker = "已安装更新的版本。".encode("gbk")
         all_bytes = b"\n".join(raw.values())
         assert utf8_marker not in all_bytes, "检测到 UTF-8 字节残留，中文字段可能乱码"

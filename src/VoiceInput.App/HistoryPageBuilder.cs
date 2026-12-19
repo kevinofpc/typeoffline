@@ -452,8 +452,10 @@ public sealed class HistoryPageBuilder
     {
         try
         {
-            Clipboard.SetText(text);
-            _flashSaved(toast);
+            if (_c.CopyTextToClipboard(text, excludeFromHistory: false))
+                _flashSaved(toast);
+            else
+                _flashWarn("复制失败，请稍后重试");
         }
         catch (Exception ex)
         {

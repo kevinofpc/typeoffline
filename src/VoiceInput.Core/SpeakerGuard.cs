@@ -313,7 +313,8 @@ public sealed class SpeakerGuard : IDisposable
     {
         if (_extractor != null)
         {
-            try { _extractor.Dispose(); } catch { }
+            try { _extractor.Dispose(); }
+            catch (Exception ex) { Log.Debug($"SpeakerGuard extractor dispose: {ex.GetType().Name}"); }
             _extractor = null;
         }
     }
@@ -414,7 +415,7 @@ public sealed class SpeakerGuard : IDisposable
             var tmp = _profileFile + ".tmp";
             if (File.Exists(tmp)) File.Delete(tmp);
         }
-        catch { }
+        catch (Exception ex) { Log.Debug($"SpeakerGuard profile delete skipped: {ex.GetType().Name}"); }
     }
 
     public void Dispose()

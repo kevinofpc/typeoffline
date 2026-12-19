@@ -278,7 +278,8 @@ public static class SelfTest
         _ = p.StandardError.ReadToEndAsync();
         if (!p.WaitForExit((int)timeout.TotalMilliseconds))
         {
-            try { p.Kill(true); } catch { }
+            try { p.Kill(true); }
+            catch (Exception ex) { Log.Debug($"SelfTest child kill cleanup: {ex.GetType().Name}"); }
             return null;
         }
         var line = stdout.Result.Split('\n').LastOrDefault(l => l.TrimStart().StartsWith("{"));

@@ -120,7 +120,7 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
 
     private readonly object _gate = new();
     private SafeLlamaModelHandle? _model;
-    private IntPtr _vocab;
+    private BorrowedNativeView _vocab;
     private SafeLlamaContextHandle? _ctx;
     private SafeLlamaBatchExtHandle? _batch;
     private int _vocabSize;
@@ -239,8 +239,8 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
         if (rawModel == IntPtr.Zero) throw new InvalidOperationException($"无法加载 GGUF 润色模型: {path}");
         _model = new SafeLlamaModelHandle(rawModel);
 
-        _vocab = LlamaNative.llama_model_get_vocab(_model.RawHandle);
-        _vocabSize = LlamaNative.llama_vocab_n_tokens(_vocab);
+        _vocab = new BorrowedNativeView(LlamaNative.llama_model_get_vocab(_model.RawHandle));
+        _vocabSize = LlamaNative.llama_vocab_n_tokens(_vocab.RawHandle);
 
         var cparams = LlamaNative.llama_context_default_params();
         cparams.NCtx = ContextSize;
@@ -452,7 +452,7 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
                     if (timeoutCts.IsCancellationRequested)
                         return MakeTimeout(swTotal, prefillMs, swDecode.Elapsed.TotalMilliseconds, rawTokens.Length, generated.Count, forwardPasses);
 
-                    if (LlamaNative.llama_vocab_is_eog(_vocab, nextTok)) break;
+                    if (LlamaNative.llama_vocab_is_eog(_vocab.RawHandle, nextTok)) break;
                     generated.Add(nextTok);
                     if (generated.Count >= maxNewTokens) break;
 
@@ -511,7 +511,7 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
                             int pred = ArgMaxLogits(k);
                             if (pred == draft[k])
                             {
-                                if (LlamaNative.llama_vocab_is_eog(_vocab, pred))
+                                if (LlamaNative.llama_vocab_is_eog(_vocab.RawHandle, pred))
                                 {
                                     hitEog = true;
                                     break;
@@ -784,13 +784,13 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
             var buf = new int[cap];
             fixed (int* pTok = buf)
             {
-                int n = LlamaNative.llama_tokenize(_vocab, pText, bytes.Length, pTok, cap, addSpecial, parseSpecial);
+                int n = LlamaNative.llama_tokenize(_vocab.RawHandle, pText, bytes.Length, pTok, cap, addSpecial, parseSpecial);
                 if (n < 0)
                 {
                     cap = -n + 4;
                     buf = new int[cap];
                     fixed (int* pTok2 = buf)
-                        n = LlamaNative.llama_tokenize(_vocab, pText, bytes.Length, pTok2, cap, addSpecial, parseSpecial);
+                        n = LlamaNative.llama_tokenize(_vocab.RawHandle, pText, bytes.Length, pTok2, cap, addSpecial, parseSpecial);
                 }
                 if (n <= 0) return Array.Empty<int>();
                 var res = new int[n];
@@ -809,12 +809,12 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
         {
             int n;
             fixed (byte* p = pieceBuf)
-                n = LlamaNative.llama_token_to_piece(_vocab, tok, p, pieceBuf.Length, 0, special: false);
+                n = LlamaNative.llama_token_to_piece(_vocab.RawHandle, tok, p, pieceBuf.Length, 0, special: false);
             if (n < 0)
             {
                 var bigger = new byte[-n + 4];
                 fixed (byte* p = bigger)
-                    n = LlamaNative.llama_token_to_piece(_vocab, tok, p, bigger.Length, 0, special: false);
+                    n = LlamaNative.llama_token_to_piece(_vocab.RawHandle, tok, p, bigger.Length, 0, special: false);
                 if (n > 0) ms.Write(bigger, 0, n);
             }
             else if (n > 0)
@@ -834,7 +834,7 @@ public sealed unsafe class LlamaTextPolisher : ITextPolisher
         _ctx = null;
         _model?.Dispose();
         _model = null;
-        _vocab = IntPtr.Zero;
+        _vocab = BorrowedNativeView.Zero;
     }
 
     public void Dispose()

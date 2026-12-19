@@ -71,7 +71,8 @@ public sealed class RefCounted<T> : IDisposable where T : class
     {
         if (Interlocked.Decrement(ref _activeLeases) == 0)
         {
-            try { _idleEvent.Set(); } catch (ObjectDisposedException) { }
+            try { _idleEvent.Set(); }
+            catch (ObjectDisposedException) { /* 释放竞态：空闲事件已销毁 */ }
         }
         DecrementAndMaybeDispose();
     }
@@ -97,7 +98,8 @@ public sealed class RefCounted<T> : IDisposable where T : class
             }
             finally
             {
-                try { _idleEvent.Set(); } catch (ObjectDisposedException) { }
+                try { _idleEvent.Set(); }
+            catch (ObjectDisposedException) { /* 释放竞态：空闲事件已销毁 */ }
                 _idleEvent.Dispose();
             }
         }

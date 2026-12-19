@@ -197,7 +197,8 @@ public static class UiKit
         w.ResizeMode = ResizeMode.CanResize;
         TextOptions.SetTextFormattingMode(w, TextFormattingMode.Display);
         WindowChromeHelper.ApplyModernChrome(w);
-        try { w.Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/app.ico")); } catch { }
+        try { w.Icon = System.Windows.Media.Imaging.BitmapFrame.Create(new Uri("pack://application:,,,/Assets/app.ico")); }
+        catch (Exception ex) { VoiceInput.Core.Log.Debug($"UiKit.StyleWindow icon load skipped: {ex.GetType().Name}"); }
     }
 
     public static TextBlock Header(string text) => new()

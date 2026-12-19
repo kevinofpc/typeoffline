@@ -159,7 +159,8 @@ public sealed partial class SettingsWindow
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
         var logBtn = UiKit.Button(Strings.AboutLogs, (_, _) =>
         {
-            try { Process.Start(new ProcessStartInfo("explorer.exe", _c.Paths.LogDir) { UseShellExecute = true }); } catch { }
+            try { Process.Start(new ProcessStartInfo("explorer.exe", _c.Paths.LogDir) { UseShellExecute = true }); }
+            catch (Exception ex) { Log.Warn($"打开日志目录失败: {ex.GetType().Name}"); }
         });
         logBtn.Margin = new Thickness(0);
         actions.Children.Add(logBtn);

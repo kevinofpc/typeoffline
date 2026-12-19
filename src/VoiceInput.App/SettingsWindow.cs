@@ -530,7 +530,8 @@ public sealed partial class SettingsWindow : Window
         var seen = new HashSet<string>(existing, StringComparer.OrdinalIgnoreCase);
         var list = new List<string>();
         string selfName = "";
-        try { selfName = Process.GetCurrentProcess().ProcessName + ".exe"; } catch { }
+        try { selfName = Process.GetCurrentProcess().ProcessName + ".exe"; }
+        catch (Exception ex) { Log.Debug($"SuggestProcessNames self-process lookup failed: {ex.GetType().Name}"); }
 
         try
         {
@@ -544,13 +545,17 @@ public sealed partial class SettingsWindow : Window
                     if (norm == null || string.Equals(norm, selfName, StringComparison.OrdinalIgnoreCase)) continue;
                     if (seen.Add(norm)) running.Add(norm);
                 }
-                catch { }
-                finally { try { p.Dispose(); } catch { } }
+                catch (Exception ex) { Log.Debug($"SuggestProcessNames skipped process: {ex.GetType().Name}"); }
+                finally
+                {
+                    try { p.Dispose(); }
+                    catch (Exception ex) { Log.Debug($"SuggestProcessNames process dispose failed: {ex.GetType().Name}"); }
+                }
             }
             running.Sort(StringComparer.OrdinalIgnoreCase);
             list.AddRange(running.Take(15));
         }
-        catch { }
+        catch (Exception ex) { Log.Debug($"SuggestProcessNames process enumeration failed: {ex.GetType().Name}"); }
 
         foreach (var preset in new[]
         {

@@ -42,6 +42,12 @@ jobs:
         run: |
           dotnet tests/VoiceInput.Core.Tests/bin/Release/net8.0/VoiceInput.Core.Tests.dll --exclude-trait=Category=SlowModel
 
+      - name: Lint Python scripts with ruff
+        shell: pwsh
+        run: |
+          python -m pip install --disable-pip-version-check --quiet ruff
+          ruff check scripts installer training
+
       - name: Validate Python scripts syntax & default industry lexicon
         shell: pwsh
         run: |

@@ -185,7 +185,8 @@ public sealed class AboutWindow : Window
         Content = WithButtons(stack,
             UiKit.Button(Strings.AboutLogs, (_, _) =>
             {
-                try { Process.Start(new ProcessStartInfo("explorer.exe", c.Paths.LogDir) { UseShellExecute = true }); } catch { }
+                try { Process.Start(new ProcessStartInfo("explorer.exe", c.Paths.LogDir) { UseShellExecute = true }); }
+                catch (Exception ex) { Log.Warn($"打开日志目录失败: {ex.GetType().Name}"); }
             }),
             UiKit.Button(Strings.Close, (_, _) => Close(), primary: true));
     }

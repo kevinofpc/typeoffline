@@ -46,7 +46,7 @@ public static class Hardware
                 if (ids.Count > 0) return ids.Count;
             }
         }
-        catch { }
+        catch (Exception ex) { Log.Debug($"Hardware probe fallback: {ex.GetType().Name}"); }
         return Environment.ProcessorCount;
     }
 
@@ -95,7 +95,7 @@ public static class Hardware
             if (File.Exists("/proc/cpuinfo"))
                 return File.ReadLines("/proc/cpuinfo").FirstOrDefault(l => l.StartsWith("model name"))?.Split(':')[1].Trim() ?? "unknown";
         }
-        catch { }
+        catch (Exception ex) { Log.Debug($"Hardware probe fallback: {ex.GetType().Name}"); }
         return "unknown";
     }
 
@@ -114,7 +114,7 @@ public static class Hardware
                 return long.Parse(l.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1]) / 1024.0 / 1024;
             }
         }
-        catch { }
+        catch (Exception ex) { Log.Debug($"Hardware probe fallback: {ex.GetType().Name}"); }
         return GC.GetGCMemoryInfo().TotalAvailableMemoryBytes / 1024.0 / 1024 / 1024;
     }
 
@@ -142,7 +142,7 @@ public static class Hardware
                 if (int.TryParse(build, out var b) && b >= 22000 && name != null) name = name.Replace("Windows 10", "Windows 11");
                 s = $"{name} {disp} (build {build})";
             }
-            catch { }
+            catch (Exception ex) { Log.Debug($"Hardware probe fallback: {ex.GetType().Name}"); }
         }
         return s;
     }

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """生成一键运行的 Google Colab LoRA 微调 + GGUF/iMatrix 导出 Notebook 与精简上传包。"""
 
 import json

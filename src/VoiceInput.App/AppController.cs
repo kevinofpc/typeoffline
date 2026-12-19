@@ -293,6 +293,10 @@ public sealed partial class AppController : IDisposable
         return _inserter.CopyTextAndCancelRestore(corrected, excludeFromHistory: true);
     }
 
+    /// <summary>统一剪贴板写入入口：取消挂起的异步剪贴板恢复任务后再写入，防止覆盖用户主动复制的文本。</summary>
+    public bool CopyTextToClipboard(string text, bool excludeFromHistory = true) =>
+        !string.IsNullOrEmpty(text) && _inserter.CopyTextAndCancelRestore(text, excludeFromHistory);
+
     public void Exit()
     {
         Log.Info("用户退出");

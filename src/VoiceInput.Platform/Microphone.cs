@@ -96,7 +96,7 @@ public sealed class MicrophoneCapture : IDisposable
                 if (string.Equals(np?.GetValue("Value") as string, "Deny", StringComparison.OrdinalIgnoreCase)) return true;
             }
         }
-        catch { }
+        catch (Exception ex) { Log.Debug($"Microphone.IsPrivacyDenied registry check skipped: {ex.GetType().Name}"); }
         return false;
     }
 
@@ -149,7 +149,7 @@ public sealed class MicrophoneCapture : IDisposable
         if (_device == "default") return -1;
         var winmmList = new List<string>();
         try { for (int i = 0; i < WaveInEvent.DeviceCount; i++) winmmList.Add(WaveInEvent.GetCapabilities(i).ProductName); }
-        catch { }
+        catch (Exception ex) { Log.Debug($"Microphone.ResolveWinMmDeviceNumber enum failed: {ex.GetType().Name}"); }
         int idx = winmmList.FindIndex(n => string.Equals(n, _device, StringComparison.OrdinalIgnoreCase));
         if (idx < 0)
             idx = winmmList.FindIndex(n => !string.IsNullOrEmpty(n) && (_device.StartsWith(n, StringComparison.OrdinalIgnoreCase) || n.StartsWith(_device, StringComparison.OrdinalIgnoreCase)));
@@ -183,7 +183,8 @@ public sealed class MicrophoneCapture : IDisposable
             catch (Exception ex)
             {
                 Log.Warn($"WASAPI 语音通信采集不可用，自动回退 WinMM: {ex.GetType().Name}");
-                try { wasapi?.Dispose(); } catch { }
+                try { wasapi?.Dispose(); }
+                catch (Exception ex2) { Log.Debug($"Microphone WASAPI fallback dispose: {ex2.GetType().Name}"); }
             }
         }
 
@@ -242,14 +243,17 @@ public sealed class MicrophoneCapture : IDisposable
     {
         if (wasapi != null)
         {
-            try { wasapi.Dispose(); } catch { }
+            try { wasapi.Dispose(); }
+            catch (Exception ex) { Log.Debug($"Microphone detached WASAPI dispose: {ex.GetType().Name}"); }
         }
         if (wave != null)
         {
             wave.DataAvailable -= OnData;
             wave.RecordingStopped -= OnStopped;
-            try { wave.StopRecording(); } catch { }
-            try { wave.Dispose(); } catch { }
+            try { wave.StopRecording(); }
+            catch (Exception ex) { Log.Debug($"Microphone detached WinMM stop: {ex.GetType().Name}"); }
+            try { wave.Dispose(); }
+            catch (Exception ex) { Log.Debug($"Microphone detached WinMM dispose: {ex.GetType().Name}"); }
         }
     }
 
@@ -364,8 +368,10 @@ public sealed class MicrophoneCapture : IDisposable
         }
         if (wasapi != null)
         {
-            try { wasapi.Stop(600); } catch { }
-            try { wasapi.Dispose(); } catch { }
+            try { wasapi.Stop(600); }
+            catch (Exception ex) { Log.Debug($"Microphone WASAPI stop cleanup: {ex.GetType().Name}"); }
+            try { wasapi.Dispose(); }
+            catch (Exception ex) { Log.Debug($"Microphone WASAPI dispose cleanup: {ex.GetType().Name}"); }
         }
         if (w != null)
         {
@@ -378,7 +384,8 @@ public sealed class MicrophoneCapture : IDisposable
             w.DataAvailable -= OnData;
             w.RecordingStopped -= OnStopped;
             w.RecordingStopped -= h;
-            try { w.Dispose(); } catch { }
+            try { w.Dispose(); }
+            catch (Exception ex) { Log.Debug($"Microphone WinMM dispose cleanup: {ex.GetType().Name}"); }
         }
         lock (_gate)
         {
@@ -456,8 +463,13 @@ public sealed class MicrophoneCapture : IDisposable
             _preRoll.Clear();
             shouldReconnect = !_disposed && _keepOpen;
         }
-        if (oldWasapi != null) { try { oldWasapi.Dispose(); } catch { } }
-        try { DeviceError?.Invoke(ex); } catch { }
+        if (oldWasapi != null)
+        {
+            try { oldWasapi.Dispose(); }
+            catch (Exception ex2) { Log.Debug($"Microphone error-path WASAPI dispose: {ex2.GetType().Name}"); }
+        }
+        try { DeviceError?.Invoke(ex); }
+        catch (Exception ex2) { Log.Debug($"Microphone DeviceError handler failed: {ex2.GetType().Name}"); }
         if (shouldReconnect) ScheduleReconnect();
     }
 
@@ -478,7 +490,8 @@ public sealed class MicrophoneCapture : IDisposable
             shouldReconnect = !_disposed && _keepOpen;
         }
         DisposeDetachedDevices(null, oldWave);
-        try { DeviceError?.Invoke(e.Exception); } catch { }
+        try { DeviceError?.Invoke(e.Exception); }
+        catch (Exception ex2) { Log.Debug($"Microphone DeviceError handler failed: {ex2.GetType().Name}"); }
         if (shouldReconnect) ScheduleReconnect();
     }
 
@@ -489,7 +502,8 @@ public sealed class MicrophoneCapture : IDisposable
             Thread.Sleep(1000);
             lock (_gate)
             {
-                try { if (!_disposed && !HasOpenDeviceUnlocked && _keepOpen) OpenDeviceUnlocked(); } catch { }
+                try { if (!_disposed && !HasOpenDeviceUnlocked && _keepOpen) OpenDeviceUnlocked(); }
+                catch (Exception ex) { Log.Debug($"Microphone reconnect retry failed: {ex.GetType().Name}"); }
             }
         });
     }

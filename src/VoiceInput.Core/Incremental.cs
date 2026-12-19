@@ -255,7 +255,7 @@ public sealed class IncrementalSession : IDisposable
             var preview = RecognitionPipeline.JoinSegments(parts, joins);
             if (!string.IsNullOrWhiteSpace(preview)) handler(preview);
         }
-        catch { }
+        catch (Exception ex) { Log.Debug($"Incremental preview handler skipped: {ex.GetType().Name}"); }
     }
 
     internal int FindCommitPoint(float[] region, out JoinKind join) =>

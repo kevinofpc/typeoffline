@@ -43,7 +43,8 @@ public sealed class VadSegmenter : IDisposable
         if (!File.Exists(modelPath)) throw new FileNotFoundException("缺少 VAD 模型", modelPath);
         _modelPath = modelPath;
         // v2.4.0：提前固定进程级共享 OrtEnv（引用计数恒 ≥1），彻底杜绝 onnxruntime LoggingManager 在 GC 终结器线程释放旧 VAD 时的竞态崩溃/空句柄
-        try { OnnxRuntimeNative.EnsureInitialized(); } catch { }
+        try { OnnxRuntimeNative.EnsureInitialized(); }
+        catch (Exception ex) { Log.Debug($"VadSegmenter ORT pre-init skipped: {ex.GetType().Name}"); }
     }
 
     private VadModelConfig BuildConfig(float? thresholdOverride, float? minSpeechOverride)
@@ -136,7 +137,8 @@ public sealed class VadSegmenter : IDisposable
         {
             lock (item.Lock)
             {
-                try { item.Detector.Dispose(); } catch { }
+                try { item.Detector.Dispose(); }
+                catch (Exception ex) { Log.Debug($"VadSegmenter detector dispose: {ex.GetType().Name}"); }
             }
         }
     }

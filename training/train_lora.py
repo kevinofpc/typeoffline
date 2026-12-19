@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 typeoffline 语音纠错与轻度润色 LoRA/QLoRA 微调脚本（单卡 GPU 10–25 分钟完成）。
 
@@ -23,9 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
-import os
 from pathlib import Path
-from typing import Dict, List
 
 import torch
 from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
@@ -44,8 +41,8 @@ SFT_SYSTEM_PROMPT = (
 )
 
 
-def load_jsonl(path: Path) -> List[Dict]:
-    rows: List[Dict] = []
+def load_jsonl(path: Path) -> list[dict]:
+    rows: list[dict] = []
     with path.open("r", encoding="utf-8") as f:
         for line in f:
             line = line.strip()
@@ -54,7 +51,7 @@ def load_jsonl(path: Path) -> List[Dict]:
     return rows
 
 
-def load_public_csc_samples(limit: int, seed: int) -> List[Dict]:
+def load_public_csc_samples(limit: int, seed: int) -> list[dict]:
     """可选：从开源 Apache-2.0 中文纠错数据集中抽样补充通用错别字覆盖，严格转换到本产品 SFT 协议。"""
     if limit <= 0:
         return []
@@ -65,7 +62,7 @@ def load_public_csc_samples(limit: int, seed: int) -> List[Dict]:
 
     ds = load_dataset("shibing624/chinese_text_correction", split="train")
     ds = ds.shuffle(seed=seed)
-    rows: List[Dict] = []
+    rows: list[dict] = []
     for item in ds:
         src = (item.get("source") or item.get("input") or "").strip()
         tgt = (item.get("target") or item.get("output") or "").strip()
@@ -90,8 +87,8 @@ def load_public_csc_samples(limit: int, seed: int) -> List[Dict]:
 class CompletionOnlyChatDataset(Dataset):
     """仅对 assistant 回答段（含 <|im_end|>）计算 loss，prompt 部分全部 mask 为 -100。"""
 
-    def __init__(self, rows: List[Dict], tokenizer, max_length: int = 512):
-        self.samples: List[Dict[str, List[int]]] = []
+    def __init__(self, rows: list[dict], tokenizer, max_length: int = 512):
+        self.samples: list[dict[str, list[int]]] = []
         skipped = 0
         for row in rows:
             msgs = row["messages"]
@@ -122,7 +119,7 @@ class CompletionOnlyChatDataset(Dataset):
     def __len__(self) -> int:
         return len(self.samples)
 
-    def __getitem__(self, idx: int) -> Dict[str, List[int]]:
+    def __getitem__(self, idx: int) -> dict[str, list[int]]:
         return self.samples[idx]
 
 
@@ -130,7 +127,7 @@ class PadCollator:
     def __init__(self, pad_token_id: int):
         self.pad_token_id = pad_token_id
 
-    def __call__(self, batch: List[Dict[str, List[int]]]) -> Dict[str, torch.Tensor]:
+    def __call__(self, batch: list[dict[str, list[int]]]) -> dict[str, torch.Tensor]:
         max_len = max(len(x["input_ids"]) for x in batch)
         input_ids, attention_mask, labels = [], [], []
         for x in batch:
