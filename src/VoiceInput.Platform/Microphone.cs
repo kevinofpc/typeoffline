@@ -15,7 +15,7 @@ public enum MicStatus { Ok, NoDevice, PrivacyDenied, OpenFailed }
 /// <item>自动监测冷启动打开耗时与首帧到达延迟、检测蓝牙耳麦与休眠断流假活并自动重建采集流。</item>
 /// </list>
 /// </summary>
-public sealed class MicrophoneCapture : IDisposable
+public sealed class MicrophoneCapture : IAudioCaptureSource, IDisposable
 {
     public const int SampleRate = 16000;
     public const int PreRollMs = 300;
@@ -507,6 +507,18 @@ public sealed class MicrophoneCapture : IDisposable
             }
         });
     }
+
+    AudioStartStatus IAudioCaptureSource.StartCapture() => Start() switch
+    {
+        MicStatus.Ok => AudioStartStatus.Ok,
+        MicStatus.NoDevice => AudioStartStatus.NoDevice,
+        MicStatus.PrivacyDenied => AudioStartStatus.PrivacyDenied,
+        _ => AudioStartStatus.OpenFailed,
+    };
+
+    float[] IAudioCaptureSource.StopCapture(int tailMs) => Stop(tailMs);
+
+    void IAudioCaptureSource.CancelCapture() => Cancel();
 
     public void Dispose()
     {

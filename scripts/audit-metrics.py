@@ -232,10 +232,22 @@ def scan_website_external_links(files: list[Path], repo_root: Path) -> dict[str,
     }
 
 
+def count_test_cases_in_dir(test_dir: Path) -> dict[str, int]:
+    """统计测试工程目录下全部 .cs 文件的精确用例数（不含 bin/obj）。"""
+    totals = {"fast_methods": 0, "slow_methods": 0, "fast_cases": 0, "slow_cases": 0, "total_cases": 0}
+    for cs in sorted(test_dir.rglob("*.cs")):
+        if any(part in ("bin", "obj") for part in cs.parts):
+            continue
+        sub = count_test_cases(cs)
+        for k in totals:
+            totals[k] += sub[k]
+    return totals
+
+
 def collect_metrics(repo_root: Path) -> dict[str, Any]:
     tracked = list_tracked_files(repo_root)
-    text_tests = count_test_cases(repo_root / "tests" / "VoiceInput.Text.Tests" / "TextTests.cs")
-    core_tests = count_test_cases(repo_root / "tests" / "VoiceInput.Core.Tests" / "CoreTests.cs")
+    text_tests = count_test_cases_in_dir(repo_root / "tests" / "VoiceInput.Text.Tests")
+    core_tests = count_test_cases_in_dir(repo_root / "tests" / "VoiceInput.Core.Tests")
     return {
         "tracked_files": len(tracked),
         "csharp_src": scan_src_csharp(tracked, repo_root),

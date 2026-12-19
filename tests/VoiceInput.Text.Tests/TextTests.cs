@@ -1683,6 +1683,109 @@ public class PropertyBasedInvariantTests
             Assert.Equal(first, second);
         }
     }
+
+    [Fact] // Round 4 属性测试 1：ParagraphFormatter 分段前后去掉换行符必须 100% 与原文本等价（零丢字、零多字）
+    public void Property_ParagraphFormatter_NeverDropsOrAddsNonNewlineCharacters()
+    {
+        var rng = new Random(20261221);
+        string[] clauses =
+        {
+            "第一，我们需要在明天上午十点前核对完成季度结算报表",
+            "第二，相关审批材料请同步上传到内部协同平台归档",
+            "第三，如果发现异常明细请立刻联系财务负责人复核",
+            "需要注意的是，第一季度的历史台账不需要重复导入",
+            "另外，关于“第一批采购清单”的备注说明保持原样",
+            "接下来我们再确认一下生产环境灰度发布的回滚预案",
+            "最后一天大家辛苦把剩余回归测试全部跑完",
+            "综上所述，本次上线风险可控，建议按原计划推进",
+            "（补充说明：这里括号里的第二条规则不能被断行）",
+        };
+        string[] seps = { "。", "，", "；", "！", "？", "\n" };
+
+        for (int i = 0; i < 300; i++)
+        {
+            int count = rng.Next(1, 7);
+            var sb = new System.Text.StringBuilder();
+            for (int k = 0; k < count; k++)
+            {
+                sb.Append(clauses[rng.Next(clauses.Length)]);
+                sb.Append(seps[rng.Next(seps.Length)]);
+            }
+            var input = sb.ToString();
+            var mode = (i & 1) == 0 ? ParagraphMode.Auto : ParagraphMode.Compact;
+            var output = ParagraphFormatter.Format(input, mode);
+
+            static string StripNewlines(string s) => s.Replace("\r", "").Replace("\n", "");
+            Assert.Equal(StripNewlines(input), StripNewlines(output));
+        }
+    }
+
+    [Fact] // Round 4 属性测试 2：AcousticCandidateResolver 对随机声学候选与越界索引永不越界崩溃
+    public void Property_AcousticCandidateResolver_RandomOutOfBoundsAndCorruptAlternativesNeverThrows()
+    {
+        var rng = new Random(20261222);
+        string[] sampleTexts = { "", "测试", "请发到愉快会群里核对一下开饭时间", "1234567890", "中文English混合👍测试" };
+        string[] vocab = { "", "渝", "快", "荟", "放", "饭", "银", "企", "直", "联", "的", "超长候选词组测试" };
+        var hotwords = new[] { "渝快荟", "银企直联", "拨备覆盖率" };
+        var entities = new[] { "渝快荟" };
+
+        for (int i = 0; i < 300; i++)
+        {
+            var raw = sampleTexts[rng.Next(sampleTexts.Length)];
+            int altCount = rng.Next(0, 12);
+            var alts = new List<AcousticTokenAlternative>(altCount);
+            for (int k = 0; k < altCount; k++)
+            {
+                int charIdx = rng.Next(-10, raw.Length + 10);
+                int charLen = rng.Next(-3, 8);
+                string best = (charIdx >= 0 && charLen > 0 && charIdx + charLen <= raw.Length && rng.Next(2) == 0)
+                    ? raw.Substring(charIdx, charLen)
+                    : vocab[rng.Next(vocab.Length)];
+                float p1 = (float)(rng.NextDouble() * 1.4 - 0.2);
+                float p2 = (float)(rng.NextDouble() * 1.4 - 0.2);
+                float p3 = (float)(rng.NextDouble() * 1.4 - 0.2);
+                alts.Add(new AcousticTokenAlternative(
+                    charIdx, charLen, best, p1,
+                    vocab[rng.Next(vocab.Length)], p2,
+                    vocab[rng.Next(vocab.Length)], p3));
+            }
+            var (rescued, cands) = AcousticCandidateResolver.Resolve(raw, alts, hotwords, entities);
+            Assert.NotNull(rescued);
+            Assert.NotNull(cands);
+        }
+    }
+
+    [Fact] // Round 4 属性测试 3：PronounReplacer 对固定词与英文词子串在随机上下文中永不误替换
+    public void Property_PronounReplacer_NeverMutatesProtectedFixedWordsInRandomContexts()
+    {
+        var rng = new Random(20261223);
+        string[] protectedWords =
+        {
+            "其他", "其它", "他人", "他乡", "他日", "利他", "排他", "吉他", "维他命", "table", "data", "task", "start",
+        };
+        string[] fillers = { "今天", "会议", "讨论了", "关于", "的方案，", "以及", "相关文档", "需要复核。" };
+        char[] targets = { '他', '她', '它' };
+
+        for (int i = 0; i < 300; i++)
+        {
+            int n = rng.Next(2, 6);
+            var chosenProtected = new List<string>();
+            var sb = new System.Text.StringBuilder();
+            for (int k = 0; k < n; k++)
+            {
+                sb.Append(fillers[rng.Next(fillers.Length)]);
+                var pw = protectedWords[rng.Next(protectedWords.Length)];
+                chosenProtected.Add(pw);
+                sb.Append(pw);
+            }
+            var input = sb.ToString();
+            var target = targets[i % targets.Length];
+            var (replaced, count, changed) = PronounReplacer.ReplaceWithCount(input, target);
+            Assert.Equal(input, replaced);
+            Assert.Equal(0, count);
+            Assert.Equal(0, changed);
+        }
+    }
 }
 
 

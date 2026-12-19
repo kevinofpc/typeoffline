@@ -23,7 +23,7 @@ public enum InsertOutcome
 /// <item>逐字输入：SendInput + KEYEVENTF_UNICODE 逐字发送，换行发回车键。</item>
 /// </list>
 /// </summary>
-public sealed class TextInserter : IDisposable
+public sealed class TextInserter : ITextOutputSink, IDisposable
 {
     public const int PasteRestoreDelayMs = 300;
     public const int MaxPasteRestoreDelayMs = 600;
@@ -224,6 +224,10 @@ public sealed class TextInserter : IDisposable
     }
 
     /// <summary>取消挂起的异步剪贴板恢复任务（避免覆盖用户主动复制的新内容或兜底文本）。</summary>
+    /// <summary>最小边界接口实现：向当前前台焦点窗口采用默认剪贴板方式上屏。</summary>
+    bool ITextOutputSink.Insert(string text) =>
+        Insert(text, "clipboard", ForegroundWindow.Get()) == InsertOutcome.Inserted;
+
     public void CancelPendingClipboardRestore()
     {
         lock (_restoreGate)

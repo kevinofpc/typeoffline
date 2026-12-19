@@ -1,5 +1,7 @@
 using System.Diagnostics;
 
+using VoiceInput.Core;
+
 namespace VoiceInput.Platform;
 
 /// <summary>快捷键事件。</summary>
@@ -30,7 +32,7 @@ public enum HotkeyEvent
 /// <item>全程不安装任何底层键盘钩子（硬约束 3），不触发安全软件告警。</item>
 /// </list>
 /// </summary>
-public sealed class HotkeyPoller : IDisposable
+public sealed class HotkeyPoller : IHotkeySource, IDisposable
 {
     public const int PollIntervalMs = 15;           // FR-02 ≤ 20ms
     public const int HoldThresholdMs = 300;         // FR-03
