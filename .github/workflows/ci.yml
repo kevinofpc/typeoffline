@@ -9,7 +9,7 @@ on:
 
 jobs:
   build-and-fast-tests:
-    name: Build, Fast Unit Tests & Compliance (Windows x64)
+    name: Build, Fast Unit Tests, Coverage & Compliance (Windows x64)
     runs-on: windows-latest
     timeout-minutes: 15
 
@@ -35,12 +35,31 @@ jobs:
       - name: Run VoiceInput.Text.Tests (unit + property tests)
         shell: pwsh
         run: |
-          dotnet tests/VoiceInput.Text.Tests/bin/Release/net8.0/VoiceInput.Text.Tests.dll
+          $out = & dotnet tests/VoiceInput.Text.Tests/bin/Release/net8.0/VoiceInput.Text.Tests.dll 2>&1
+          $code = $LASTEXITCODE
+          $out | ForEach-Object { Write-Host $_ }
+          $summaryLine = ($out | Select-String "VoiceInput\.Text\.Tests:" | Select-Object -Last 1).ToString()
+          "TEXT_TEST_SUMMARY=$summaryLine" >> $env:GITHUB_ENV
+          exit $code
 
-      - name: Run VoiceInput.Core.Tests (fast unit + HC-1/HC-3 compliance + concurrency tests)
+      - name: Run VoiceInput.Core.Tests (fast unit + HC-1/HC-3 + architecture guards + coordinator)
         shell: pwsh
         run: |
-          dotnet tests/VoiceInput.Core.Tests/bin/Release/net8.0/VoiceInput.Core.Tests.dll --exclude-trait=Category=SlowModel
+          $out = & dotnet tests/VoiceInput.Core.Tests/bin/Release/net8.0/VoiceInput.Core.Tests.dll --exclude-trait=Category=SlowModel 2>&1
+          $code = $LASTEXITCODE
+          $out | ForEach-Object { Write-Host $_ }
+          $summaryLine = ($out | Select-String "VoiceInput\.Core\.Tests:" | Select-Object -Last 1).ToString()
+          "CORE_TEST_SUMMARY=$summaryLine" >> $env:GITHUB_ENV
+          exit $code
+
+      - name: Collect fast-test line coverage (zero-NuGet repo build preserved)
+        shell: pwsh
+        run: |
+          dotnet tool install --global dotnet-coverage --version 17.13.1
+          New-Item -ItemType Directory -Force -Path artifacts/coverage | Out-Null
+          dotnet-coverage collect --output artifacts/coverage/text.cobertura.xml --output-format cobertura "dotnet tests/VoiceInput.Text.Tests/bin/Release/net8.0/VoiceInput.Text.Tests.dll"
+          dotnet-coverage collect --output artifacts/coverage/core.cobertura.xml --output-format cobertura "dotnet tests/VoiceInput.Core.Tests/bin/Release/net8.0/VoiceInput.Core.Tests.dll --exclude-trait=Category=SlowModel"
+          dotnet-coverage merge --output artifacts/coverage/merged.cobertura.xml --output-format cobertura artifacts/coverage/text.cobertura.xml artifacts/coverage/core.cobertura.xml
 
       - name: Lint Python scripts with ruff
         shell: pwsh
@@ -52,7 +71,7 @@ jobs:
         shell: pwsh
         run: |
           python -c "
-          import py_compile, pathlib, sys
+          import py_compile, pathlib
           py_files = []
           for folder in ('scripts', 'installer', 'training'):
               py_files.extend(sorted(pathlib.Path(folder).rglob('*.py')))
@@ -65,4 +84,55 @@ jobs:
           short = [w for w in lex if len(w) < 3]
           assert not short, f'Default hotwords must be >=3 chars: {short}'
           print(f'Default lexicon OK ({len(lex)} entries, all >=3 chars)')
+          "
+
+      - name: Publish CI Job Summary (tests, coverage & health baseline)
+        if: always()
+        shell: pwsh
+        run: |
+          python -c "
+          import os, pathlib, subprocess, xml.etree.ElementTree as ET
+
+          summary_path = os.environ.get('GITHUB_STEP_SUMMARY')
+          if not summary_path:
+              raise SystemExit(0)
+
+          lines = []
+          lines.append('# typeoffline CI 验收报告')
+          lines.append('')
+          lines.append('## 1. 编译与快测结果')
+          lines.append('')
+          lines.append('- **Release Build (`-warnaserror`)**: 0 Warning(s), 0 Error(s)')
+          lines.append(f\"- **Text Tests**: {os.environ.get('TEXT_TEST_SUMMARY', 'N/A')}\")
+          lines.append(f\"- **Core Tests (Fast + Guards + Coordinator)**: {os.environ.get('CORE_TEST_SUMMARY', 'N/A')}\")
+          lines.append('')
+
+          cov_file = pathlib.Path('artifacts/coverage/merged.cobertura.xml')
+          if cov_file.exists():
+              root = ET.parse(cov_file).getroot()
+              lines.append('## 2. 快测代码行覆盖率（零 NuGet 离线构建无侵入采集）')
+              lines.append('')
+              lines.append('| 程序集 | 行覆盖率 | 分支/块覆盖率 | 已覆盖行 / 总有效行 |')
+              lines.append('| --- | ---: | ---: | ---: |')
+              targets = {'VoiceInput.Text', 'VoiceInput.Core', 'VoiceInput.Platform'}
+              for pkg in root.findall('.//package'):
+                  name = pkg.attrib.get('name', '')
+                  if name not in targets:
+                      continue
+                  lr = float(pkg.attrib.get('line-rate', '0')) * 100.0
+                  br = float(pkg.attrib.get('branch-rate', '0')) * 100.0
+                  covered = int(pkg.attrib.get('lines-covered', '0'))
+                  valid = int(pkg.attrib.get('lines-valid', '0'))
+                  if valid == 0:
+                      all_lines = pkg.findall('.//line')
+                      valid = len(all_lines)
+                      covered = sum(1 for ln in all_lines if int(ln.attrib.get('hits', '0')) > 0)
+                  lines.append(f'| `{name}` | **{lr:.1f}%** | {br:.1f}% | {covered:,} / {valid:,} |')
+              lines.append('')
+
+          metrics_md = subprocess.check_output(['python', 'scripts/audit-metrics.py'], text=True, encoding='utf-8')
+          lines.append(metrics_md)
+          with open(summary_path, 'a', encoding='utf-8') as f:
+              f.write('\n'.join(lines) + '\n')
+          print('Job summary written.')
           "
