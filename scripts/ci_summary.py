@@ -58,16 +58,20 @@ def build_summary() -> str:
     ]
     lines.extend(parse_coverage_table(pathlib.Path("artifacts/coverage/merged.cobertura.xml")))
 
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
     metrics_md = subprocess.check_output(
         [sys.executable, "scripts/audit-metrics.py"],
         text=True,
         encoding="utf-8",
+        env=env,
     )
     lines.append(metrics_md)
     return "\n".join(lines) + "\n"
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     report = build_summary()
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_path:
