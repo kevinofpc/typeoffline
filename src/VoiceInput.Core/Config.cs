@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -203,6 +204,9 @@ public sealed class PolicyConfig
     public int LexiconSyncMinutes { get; set; } = 10;
 }
 
+/// <summary>单次配置宽容加载的结果及被回退/修正的字段诊断列表。</summary>
+public sealed record ConfigLoadResult(AppConfig Config, IReadOnlyList<string> CorrectedFields);
+
 /// <summary>
 /// 配置读写（FR-38）。优先级：策略 &gt; 用户设置 &gt; 默认值。
 /// 配置文件损坏或缺字段时用默认值，并写日志。
@@ -219,6 +223,19 @@ public sealed class ConfigService
         ReadCommentHandling = JsonCommentHandling.Skip,
         AllowTrailingCommas = true,
     };
+
+    private static readonly Lazy<Dictionary<string, PropertyInfo>> LazyWritableProperties = new(() =>
+    {
+        var map = new Dictionary<string, PropertyInfo>(StringComparer.OrdinalIgnoreCase);
+        foreach (var p in typeof(AppConfig).GetProperties(BindingFlags.Instance | BindingFlags.Public))
+        {
+            if (!p.CanRead || !p.CanWrite || p.SetMethod?.IsPublic != true) continue;
+            if (p.GetCustomAttribute<JsonIgnoreAttribute>() != null) continue;
+            var jsonName = JsonNamingPolicy.CamelCase.ConvertName(p.Name);
+            map[jsonName] = p;
+        }
+        return map;
+    });
 
     private readonly AppPaths _paths;
     public PolicyConfig Policy { get; private set; } = new();
@@ -241,15 +258,7 @@ public sealed class ConfigService
     }
 
     private static readonly Lazy<HashSet<string>> LazyKnownConfigKeys = new(() =>
-    {
-        var obj = JsonSerializer.SerializeToNode(new AppConfig(), JsonOptions)?.AsObject();
-        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        if (obj != null)
-        {
-            foreach (var kv in obj) set.Add(kv.Key);
-        }
-        return set;
-    });
+        new HashSet<string>(LazyWritableProperties.Value.Keys, StringComparer.OrdinalIgnoreCase));
 
     /// <summary>所有合法的 AppConfig JSON 字段名集合（大小写不敏感），用于校验企业 policy.json 防静默拼写错误。</summary>
     public static IReadOnlySet<string> KnownConfigKeys => LazyKnownConfigKeys.Value;
@@ -309,33 +318,69 @@ public sealed class ConfigService
     }
 
     /// <summary>逐字段读取：某个字段类型错误或取值非法时只让这个字段回退默认值。</summary>
-    public static AppConfig FromJsonLenient(JsonObject node)
+    public static AppConfig FromJsonLenient(JsonObject node) => FromJsonLenientDetailed(node).Config;
+
+    /// <summary>单遍逐字段宽容反序列化，同时返回被修正/回退的字段诊断清单（O(N) 避免整对象重复反序列化）。</summary>
+    public static ConfigLoadResult FromJsonLenientDetailed(JsonObject node)
     {
         var cfg = new AppConfig();
-        var defaults = JsonSerializer.SerializeToNode(cfg, JsonOptions)!.AsObject();
-        var merged = new JsonObject();
-        foreach (var kv in defaults) merged[kv.Key] = kv.Value?.DeepClone();
+        var corrected = new List<string>();
+        var props = LazyWritableProperties.Value;
+
+        bool hasPunctuationMode = false;
+        bool hasRemoveTrailingPeriod = false;
+        bool hasSchemaVersion = false;
+
         foreach (var kv in node)
         {
-            var key = defaults.Select(d => d.Key).FirstOrDefault(k => string.Equals(k, kv.Key, StringComparison.OrdinalIgnoreCase)) ?? kv.Key;
+            if (string.Equals(kv.Key, "punctuationMode", StringComparison.OrdinalIgnoreCase)) hasPunctuationMode = true;
+            else if (string.Equals(kv.Key, "removeTrailingPeriod", StringComparison.OrdinalIgnoreCase)) hasRemoveTrailingPeriod = true;
+            else if (string.Equals(kv.Key, "configSchemaVersion", StringComparison.OrdinalIgnoreCase)) hasSchemaVersion = true;
+
+            if (!props.TryGetValue(kv.Key, out var prop))
+                continue;
+
             try
             {
-                // 单字段试反序列化，失败则保留默认
-                var probe = new JsonObject { [key] = kv.Value?.DeepClone() };
-                JsonSerializer.Deserialize<AppConfig>(probe.ToJsonString(), JsonOptions);
-                merged[key] = kv.Value?.DeepClone();
+                if (kv.Value == null)
+                {
+                    if (prop.PropertyType.IsValueType && Nullable.GetUnderlyingType(prop.PropertyType) == null)
+                        throw new JsonException("非可空值类型不能为 null");
+                    prop.SetValue(cfg, null);
+                }
+                else
+                {
+                    var val = kv.Value.Deserialize(prop.PropertyType, JsonOptions);
+                    if (val == null && prop.PropertyType.IsValueType && Nullable.GetUnderlyingType(prop.PropertyType) == null)
+                        throw new JsonException("非可空值类型不能为 null");
+                    prop.SetValue(cfg, val);
+                }
             }
             catch (Exception e)
             {
-                Log.Warn($"配置字段 {key} 无效，使用默认值: {e.GetType().Name}");
+                corrected.Add(kv.Key);
+                Log.Warn($"配置字段 {kv.Key} 无效，使用默认值: {e.GetType().Name}");
             }
         }
-        bool hasPunctuationMode = node.Any(kv => string.Equals(kv.Key, "punctuationMode", StringComparison.OrdinalIgnoreCase));
-        bool hasSchemaVersion = node.Any(kv => string.Equals(kv.Key, "configSchemaVersion", StringComparison.OrdinalIgnoreCase));
-        cfg = JsonSerializer.Deserialize<AppConfig>(merged.ToJsonString(), JsonOptions) ?? new AppConfig();
-        // v1.6.0 向下兼容：旧版 config.json 只有 removeTrailingPeriod=true 时自动迁移至 punctuationMode="no_trailing"
-        if (!hasPunctuationMode && cfg.RemoveTrailingPeriod)
-            cfg.PunctuationMode = "no_trailing";
+
+        ApplyLegacyMigrations(cfg, hasPunctuationMode, hasRemoveTrailingPeriod, hasSchemaVersion);
+        Validate(cfg, corrected);
+        // 统一单点派生兼容字段，避免新旧字段漂移
+        cfg.RemoveTrailingPeriod = cfg.PunctuationMode == "no_trailing";
+        return new ConfigLoadResult(cfg, corrected);
+    }
+
+    private static void ApplyLegacyMigrations(AppConfig cfg, bool hasPunctuationMode, bool hasRemoveTrailingPeriod, bool hasSchemaVersion)
+    {
+        // v1.6.0 向下兼容：旧版 config.json / policy.json 仅配置 removeTrailingPeriod 时单点迁入 punctuationMode
+        if (!hasPunctuationMode && hasRemoveTrailingPeriod)
+        {
+            if (cfg.RemoveTrailingPeriod)
+                cfg.PunctuationMode = "no_trailing";
+            else if (string.Equals(cfg.PunctuationMode, "no_trailing", StringComparison.OrdinalIgnoreCase))
+                cfg.PunctuationMode = "full";
+        }
+
         // v2.3.0 升级迁移：若老版本（v2.1.0/v2.2.0 升级且无 configSchemaVersion 或 <230）残留 dual 流式配置，
         // 仅当存在 wizardCompleted=true 的历史用户配置（排除单元测试构造的最小 JSON）且为旧版默认 dual 时自动迁回整段语义优化模式
         if ((!hasSchemaVersion || cfg.ConfigSchemaVersion < AppConfig.CurrentConfigSchemaVersion) &&
@@ -346,24 +391,33 @@ public sealed class ConfigService
             cfg.StreamingInputMode = "off";
         }
         cfg.ConfigSchemaVersion = AppConfig.CurrentConfigSchemaVersion;
-        Validate(cfg);
-        // 保持双向一致，避免新旧字段漂移
-        cfg.RemoveTrailingPeriod = cfg.PunctuationMode == "no_trailing";
-        return cfg;
     }
 
-    public static void Validate(AppConfig c)
+    private static string NormalizeOption(string fieldName, string? current, string[] allowed, string fallback, List<string>? corrected)
+    {
+        if (current != null && allowed.Contains(current))
+            return current;
+        corrected?.Add(fieldName);
+        Log.Warn($"{fieldName} 取值无效，使用默认值");
+        return fallback;
+    }
+
+    public static void Validate(AppConfig c) => Validate(c, corrected: null);
+
+    private static void Validate(AppConfig c, List<string>? corrected)
     {
         var d = new AppConfig();
         c.Hotkey ??= d.Hotkey;
         c.ToggleHotkey ??= "";
         if (c.ToggleHotkey.Length > 0 && !AppConfig.HotkeyValues.Contains(c.ToggleHotkey))
         {
+            corrected?.Add("toggleHotkey");
             Log.Warn("toggleHotkey 取值无效，已重置为空");
             c.ToggleHotkey = "";
         }
         if (c.Hotkey.Length > 0 && !AppConfig.HotkeyValues.Contains(c.Hotkey))
         {
+            corrected?.Add("hotkey");
             Log.Warn("hotkey 取值无效，使用默认值");
             c.Hotkey = d.Hotkey;
         }
@@ -372,24 +426,25 @@ public sealed class ConfigService
             c.Hotkey = d.Hotkey;
         if (c.Hotkey.Length > 0 && string.Equals(c.Hotkey, c.ToggleHotkey, StringComparison.OrdinalIgnoreCase))
             c.ToggleHotkey = "";
-        if (!AppConfig.CleanupValues.Contains(c.CleanupLevel)) { Log.Warn("cleanupLevel 取值无效，使用默认值"); c.CleanupLevel = d.CleanupLevel; }
-        if (!AppConfig.PunctuationValues.Contains(c.PunctuationMode)) { Log.Warn("punctuationMode 取值无效，使用默认值"); c.PunctuationMode = d.PunctuationMode; }
-        if (!AppConfig.ParagraphValues.Contains(c.ParagraphMode)) { Log.Warn("paragraphMode 取值无效，使用默认值"); c.ParagraphMode = d.ParagraphMode; }
-        if (!AppConfig.LanguageValues.Contains(c.RecognitionLanguage)) { Log.Warn("recognitionLanguage 取值无效，使用默认值"); c.RecognitionLanguage = d.RecognitionLanguage; }
-        c.RawDraftHotkey ??= d.RawDraftHotkey;
-        if (!AppConfig.RawDraftHotkeyValues.Contains(c.RawDraftHotkey)) { Log.Warn("rawDraftHotkey 取值无效，使用默认值"); c.RawDraftHotkey = d.RawDraftHotkey; }
-        if (!AppConfig.InsertValues.Contains(c.InsertMethod)) { Log.Warn("insertMethod 取值无效，使用默认值"); c.InsertMethod = d.InsertMethod; }
-        if (!AppConfig.PreviewValues.Contains(c.PreviewEnabled)) { Log.Warn("previewEnabled 取值无效，使用默认值"); c.PreviewEnabled = d.PreviewEnabled; }
-        if (!AppConfig.StreamingInputValues.Contains(c.StreamingInputMode)) { Log.Warn("streamingInputMode 取值无效，使用默认值"); c.StreamingInputMode = d.StreamingInputMode; }
-        if (!AppConfig.NoiseSuppressionValues.Contains(c.NoiseSuppressionMode)) { Log.Warn("noiseSuppressionMode 取值无效，使用默认值"); c.NoiseSuppressionMode = d.NoiseSuppressionMode; }
-        if (c.SpeakerLockThreshold is < 0.25 or > 0.75 || double.IsNaN(c.SpeakerLockThreshold)) { Log.Warn("speakerLockThreshold 超出范围，使用默认值"); c.SpeakerLockThreshold = d.SpeakerLockThreshold; }
-        if (!AppConfig.PolishValues.Contains(c.PolishEnabled)) { Log.Warn("polishEnabled 取值无效，使用默认值"); c.PolishEnabled = d.PolishEnabled; }
-        if (!AppConfig.GpuAccelerationValues.Contains(c.GpuAcceleration)) { Log.Warn("gpuAcceleration 取值无效，使用默认值"); c.GpuAcceleration = d.GpuAcceleration; }
+
+        c.CleanupLevel = NormalizeOption("cleanupLevel", c.CleanupLevel, AppConfig.CleanupValues, d.CleanupLevel, corrected);
+        c.PunctuationMode = NormalizeOption("punctuationMode", c.PunctuationMode, AppConfig.PunctuationValues, d.PunctuationMode, corrected);
+        c.ParagraphMode = NormalizeOption("paragraphMode", c.ParagraphMode, AppConfig.ParagraphValues, d.ParagraphMode, corrected);
+        c.RecognitionLanguage = NormalizeOption("recognitionLanguage", c.RecognitionLanguage, AppConfig.LanguageValues, d.RecognitionLanguage, corrected);
+        c.RawDraftHotkey = NormalizeOption("rawDraftHotkey", c.RawDraftHotkey ?? d.RawDraftHotkey, AppConfig.RawDraftHotkeyValues, d.RawDraftHotkey, corrected);
+        c.InsertMethod = NormalizeOption("insertMethod", c.InsertMethod, AppConfig.InsertValues, d.InsertMethod, corrected);
+        c.PreviewEnabled = NormalizeOption("previewEnabled", c.PreviewEnabled, AppConfig.PreviewValues, d.PreviewEnabled, corrected);
+        c.StreamingInputMode = NormalizeOption("streamingInputMode", c.StreamingInputMode, AppConfig.StreamingInputValues, d.StreamingInputMode, corrected);
+        c.NoiseSuppressionMode = NormalizeOption("noiseSuppressionMode", c.NoiseSuppressionMode, AppConfig.NoiseSuppressionValues, d.NoiseSuppressionMode, corrected);
+        c.PolishEnabled = NormalizeOption("polishEnabled", c.PolishEnabled, AppConfig.PolishValues, d.PolishEnabled, corrected);
+        c.GpuAcceleration = NormalizeOption("gpuAcceleration", c.GpuAcceleration, AppConfig.GpuAccelerationValues, d.GpuAcceleration, corrected);
+
+        if (c.SpeakerLockThreshold is < 0.25 or > 0.75 || double.IsNaN(c.SpeakerLockThreshold)) { corrected?.Add("speakerLockThreshold"); Log.Warn("speakerLockThreshold 超出范围，使用默认值"); c.SpeakerLockThreshold = d.SpeakerLockThreshold; }
         if (string.IsNullOrWhiteSpace(c.PolishModel)) c.PolishModel = "auto";
-        if (c.PolishShortTextThreshold < 0 || c.PolishShortTextThreshold > 100) { Log.Warn("polishShortTextThreshold 超出范围，使用默认值"); c.PolishShortTextThreshold = d.PolishShortTextThreshold; }
-        if (c.PolishTimeoutMs < 500 || c.PolishTimeoutMs > 30000) { Log.Warn("polishTimeoutMs 超出范围，使用默认值"); c.PolishTimeoutMs = d.PolishTimeoutMs; }
-        if (c.FuzzyThreshold is < 0.5 or > 1.0 || double.IsNaN(c.FuzzyThreshold)) { Log.Warn("fuzzyThreshold 超出范围，使用默认值"); c.FuzzyThreshold = d.FuzzyThreshold; }
-        if (c.NumThreads < 0 || c.NumThreads > 64) c.NumThreads = 0;
+        if (c.PolishShortTextThreshold < 0 || c.PolishShortTextThreshold > 100) { corrected?.Add("polishShortTextThreshold"); Log.Warn("polishShortTextThreshold 超出范围，使用默认值"); c.PolishShortTextThreshold = d.PolishShortTextThreshold; }
+        if (c.PolishTimeoutMs < 500 || c.PolishTimeoutMs > 30000) { corrected?.Add("polishTimeoutMs"); Log.Warn("polishTimeoutMs 超出范围，使用默认值"); c.PolishTimeoutMs = d.PolishTimeoutMs; }
+        if (c.FuzzyThreshold is < 0.5 or > 1.0 || double.IsNaN(c.FuzzyThreshold)) { corrected?.Add("fuzzyThreshold"); Log.Warn("fuzzyThreshold 超出范围，使用默认值"); c.FuzzyThreshold = d.FuzzyThreshold; }
+        if (c.NumThreads < 0 || c.NumThreads > 64) { corrected?.Add("numThreads"); c.NumThreads = 0; }
         if (string.IsNullOrWhiteSpace(c.Model)) c.Model = "auto";
         if (string.IsNullOrWhiteSpace(c.Microphone)) c.Microphone = "default";
         c.ModelPriority ??= d.ModelPriority;
@@ -412,16 +467,21 @@ public sealed class ConfigService
     {
         var node = JsonSerializer.SerializeToNode(user, JsonOptions)!.AsObject();
         bool policySetsPunct = policy.Values.Any(kv => string.Equals(kv.Key, "punctuationMode", StringComparison.OrdinalIgnoreCase));
+        bool policySetsLegacyNoPeriod = policy.Values.Any(kv => string.Equals(kv.Key, "removeTrailingPeriod", StringComparison.OrdinalIgnoreCase));
         foreach (var kv in policy.Values)
         {
             var key = node.Select(d => d.Key).FirstOrDefault(k => string.Equals(k, kv.Key, StringComparison.OrdinalIgnoreCase)) ?? kv.Key;
             node[key] = kv.Value?.DeepClone();
-            // 兼容旧版企业 policy.json 仅配置 removeTrailingPeriod 的情况
-            if (!policySetsPunct && string.Equals(key, "removeTrailingPeriod", StringComparison.OrdinalIgnoreCase) && kv.Value is JsonValue jv && jv.TryGetValue<bool>(out var legacyNoPeriod))
+        }
+        // 若策略仅覆盖旧字段 removeTrailingPeriod 而未覆盖 punctuationMode，仅在需要迁入/取消 no_trailing 时交由单点迁移处理
+        if (!policySetsPunct && policySetsLegacyNoPeriod)
+        {
+            var legacyKey = policy.Values.First(kv => string.Equals(kv.Key, "removeTrailingPeriod", StringComparison.OrdinalIgnoreCase)).Key;
+            var punctKey = node.Select(d => d.Key).FirstOrDefault(k => string.Equals(k, "punctuationMode", StringComparison.OrdinalIgnoreCase));
+            if (punctKey != null && policy.Values[legacyKey] is JsonValue jv && jv.TryGetValue<bool>(out var legacyNoPeriod))
             {
-                if (legacyNoPeriod) node["punctuationMode"] = "no_trailing";
-                else if (string.Equals(node["punctuationMode"]?.GetValue<string>(), "no_trailing", StringComparison.OrdinalIgnoreCase))
-                    node["punctuationMode"] = "full";
+                if (legacyNoPeriod || string.Equals(node[punctKey]?.GetValue<string>(), "no_trailing", StringComparison.OrdinalIgnoreCase))
+                    node.Remove(punctKey);
             }
         }
         return FromJsonLenient(node);

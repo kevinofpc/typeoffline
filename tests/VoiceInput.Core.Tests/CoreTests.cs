@@ -3937,6 +3937,39 @@ public class P0P1EngineeringGuardTests
         zero.Dispose();
         Assert.Equal(0, zero.ReleaseCalls);
     }
+
+    [Fact] // Round 3 配置单遍宽容反序列化与单点旧字段迁移诊断
+    public void ConfigService_FromJsonLenientDetailed_DiagnosticsAndSinglePointMigration()
+    {
+        var raw = new System.Text.Json.Nodes.JsonObject
+        {
+            ["hotkey"] = "InvalidKey999",
+            ["cleanupLevel"] = "turbo",
+            ["numThreads"] = "not-a-number",
+            ["removeTrailingPeriod"] = true,
+            ["fuzzyThreshold"] = 0.9,
+        };
+        var res = ConfigService.FromJsonLenientDetailed(raw);
+        Assert.Equal("F1", res.Config.Hotkey);
+        Assert.Equal("standard", res.Config.CleanupLevel);
+        Assert.Equal(0, res.Config.NumThreads);
+        Assert.Equal("no_trailing", res.Config.PunctuationMode);
+        Assert.True(res.Config.RemoveTrailingPeriod);
+        Assert.Equal(0.9, res.Config.FuzzyThreshold);
+        Assert.Contains("hotkey", res.CorrectedFields);
+        Assert.Contains("cleanupLevel", res.CorrectedFields);
+        Assert.Contains("numThreads", res.CorrectedFields);
+
+        // 策略仅设置 removeTrailingPeriod=false 不得破坏用户已选的 space_instead
+        var userSpace = new AppConfig { PunctuationMode = "space_instead" };
+        var policyFalse = new PolicyConfig
+        {
+            Values = new System.Text.Json.Nodes.JsonObject { ["removeTrailingPeriod"] = false },
+        };
+        var merged = ConfigService.Merge(userSpace, policyFalse);
+        Assert.Equal("space_instead", merged.PunctuationMode);
+        Assert.False(merged.RemoveTrailingPeriod);
+    }
 }
 
 
